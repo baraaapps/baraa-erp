@@ -91,8 +91,12 @@ class PosService
 
         $invoiceService = app(InvoiceService::class);
         $stock = app(StockService::class);
+        $pricing = app(PricingService::class);
+        $customer = $customerId ? Customer::find($customerId) : null;
 
         // تطبيع السطور والتحقق من المخزون قبل إنشاء أي شيء.
+        // (v1.7: سعر الوحدة والخصم يُحلّان عبر PricingService — قائمة أسعار
+        // العميل + أفضل خصم منطبق — فيمرّ البيع بنفس خط أنابيب الفواتير.)
         $clean = [];
         foreach ($lines as $line) {
             $productId = (int) ($line['product_id'] ?? 0);
@@ -113,13 +117,13 @@ class PosService
                 );
             }
 
-            $clean[] = [
+            $clean[] = $pricing->resolveLine($customer, [
                 'product_id' => $product->id,
                 'description' => $product->name,
                 'quantity' => $quantity,
-                'unit_price' => (float) $product->sale_price,
+                'unit_price' => null,
                 'vat_rate' => (float) $product->vat_rate,
-            ];
+            ]);
         }
 
         $totals = $invoiceService->totals($clean);
@@ -143,6 +147,7 @@ class PosService
                 'date' => now()->format('Y-m-d'),
                 'due_date' => now()->format('Y-m-d'),
                 'subtotal' => $totals['subtotal'],
+                'discount_amount' => $totals['discount'],
                 'vat_amount' => $totals['vat'],
                 'total' => $total,
                 'paid_amount' => 0,
@@ -158,7 +163,9 @@ class PosService
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'vat_rate' => $line['vat_rate'],
-                    'line_total' => round($line['quantity'] * $line['unit_price'], 2),
+                    'discount_percent' => $line['discount_percent'],
+                    'discount_amount' => $line['discount_amount'],
+                    'line_total' => $line['line_total'],
                 ]);
             }
 

@@ -13,15 +13,31 @@ class InvoiceLine extends Model
         'description',
         'quantity',
         'unit_price',
+        'discount_percent',
+        'discount_amount',
         'vat_rate',
         'line_total',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:2',
+        'discount_percent' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
         'vat_rate' => 'decimal:2',
         'line_total' => 'decimal:2',
     ];
+
+    /** سعر الوحدة بعد الخصم (الصافي). */
+    public function netUnitPrice(): float
+    {
+        return round((float) $this->unit_price * (1 - (float) $this->discount_percent / 100), 2);
+    }
+
+    /** إجمالي السطر قبل الخصم. */
+    public function grossTotal(): float
+    {
+        return round((int) $this->quantity * (float) $this->unit_price, 2);
+    }
 
     public function invoice(): BelongsTo
     {

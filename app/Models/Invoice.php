@@ -17,6 +17,7 @@ class Invoice extends Model
         'date',
         'due_date',
         'subtotal',
+        'discount_amount',
         'vat_amount',
         'total',
         'paid_amount',
@@ -31,6 +32,7 @@ class Invoice extends Model
         'date' => 'date',
         'due_date' => 'date',
         'subtotal' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
         'vat_amount' => 'decimal:2',
         'total' => 'decimal:2',
         'paid_amount' => 'decimal:2',
@@ -66,6 +68,15 @@ class Invoice extends Model
     public function installmentPlan()
     {
         return $this->hasOne(InstallmentPlan::class)->latestOfMany();
+    }
+
+    /**
+     * الصافي بعد الخصم (قبل الضريبة) = الإجمالي قبل الخصم − الخصم.
+     * (v1.7: subtotal هو الإجمالي قبل الخصم؛ للفواتير بلا خصم يساوي subtotal.)
+     */
+    public function netSubtotal(): float
+    {
+        return round((float) $this->subtotal - (float) $this->discount_amount, 2);
     }
 
     /**

@@ -23,23 +23,34 @@ use InvalidArgumentException;
 class InvoiceService
 {
     /**
-     * حساب الإجماليات من سطور: كل سطر qty*unit_price، ضريبة 15% من صافي السطر.
-     * كل سطر: ['quantity'=>, 'unit_price'=>, 'vat_rate'=>? (افتراضي 15)].
+     * حساب الإجماليات من سطور: كل سطر qty*unit_price، ثم خصم السطر
+     * (discount_percent إن وُجد)، ثم ضريبة 15% من صافي السطر بعد الخصم.
+     * كل سطر: ['quantity'=>, 'unit_price'=>, 'vat_rate'=>? (افتراضي 15),
+     * 'discount_percent'=>? (افتراضي 0)].
      *
-     * @return array ['subtotal'=>, 'vat'=>, 'total'=>]
+     * (v1.7: 'subtotal' هو الإجمالي قبل الخصم، و'discount' مجموع الخصم،
+     * والضريبة تُحسب على الصافي بعد الخصم. للسطور بلا خصم تبقى النتائج
+     * مطابقةً للسلوك السابق تمامًا.)
+     *
+     * @return array ['subtotal'=>, 'discount'=>, 'vat'=>, 'total'=>]
      */
     public function totals(array $lines): array
     {
         $subtotal = 0.0;
+        $discount = 0.0;
         $vat = 0.0;
 
         foreach ($lines as $line) {
             $quantity = (float) ($line['quantity'] ?? 0);
             $unitPrice = (float) ($line['unit_price'] ?? 0);
             $rate = (float) ($line['vat_rate'] ?? 15.0);
+            $discountPercent = (float) ($line['discount_percent'] ?? 0);
 
-            $net = round($quantity * $unitPrice, 2);
-            $subtotal += $net;
+            $gross = round($quantity * $unitPrice, 2);
+            $lineDiscount = round($gross * $discountPercent / 100, 2);
+            $net = round($gross - $lineDiscount, 2);
+            $subtotal += $gross;
+            $discount += $lineDiscount;
             // ضريبة القيمة المضافة عبر VatService؛ إن لم تكن الوحدة موجودة بعد
             // (بناء متوازٍ) نستخدم الصيغة نفسها حرفياً: round(net*rate/100, 2).
             $vat += class_exists(VatService::class)
@@ -48,31 +59,41 @@ class InvoiceService
         }
 
         $subtotal = round($subtotal, 2);
+        $discount = round($discount, 2);
         $vat = round($vat, 2);
 
         return [
             'subtotal' => $subtotal,
+            'discount' => $discount,
             'vat' => $vat,
-            'total' => round($subtotal + $vat, 2),
+            'total' => round($subtotal - $discount + $vat, 2),
         ];
     }
 
     /**
      * إنشاء فاتورة مسودة من عرض سعر: نسخ السطور والإجماليات.
+     * (v1.7: تُطبَّق قواعد الخصم التلقائية على السطور عند التحويل —
+     * أسعار الوحدات تُنسخ من عرض السعر كما هي، والخصم يُحلّ عبر
+     * PricingService ويُحفظ في أعمدة الخصم على السطور.)
      */
     public function createFromQuotation(Quotation $quotation): Invoice
     {
         $quotation->loadMissing('lines');
 
-        $lines = $quotation->lines->map(fn ($line) => [
+        $pricing = app(PricingService::class);
+        $customer = \App\Models\Customer::find($quotation->customer_id);
+
+        $lines = $quotation->lines->map(fn ($line) => $pricing->resolveLine($customer, [
+            'product_id' => $line->product_id,
+            'description' => $line->description,
             'quantity' => $line->quantity,
             'unit_price' => (float) $line->unit_price,
             'vat_rate' => (float) $line->vat_rate,
-        ])->all();
+        ]))->all();
 
         $totals = $this->totals($lines);
 
-        return DB::transaction(function () use ($quotation, $totals) {
+        return DB::transaction(function () use ($quotation, $totals, $lines) {
             $invoice = Invoice::create([
                 'number' => $this->nextNumber(),
                 'customer_id' => $quotation->customer_id,
@@ -80,20 +101,23 @@ class InvoiceService
                 'date' => now()->format('Y-m-d'),
                 'due_date' => now()->addDays(30)->format('Y-m-d'),
                 'subtotal' => $totals['subtotal'],
+                'discount_amount' => $totals['discount'],
                 'vat_amount' => $totals['vat'],
                 'total' => $totals['total'],
                 'paid_amount' => 0,
                 'status' => 'draft',
             ]);
 
-            foreach ($quotation->lines as $line) {
+            foreach ($lines as $line) {
                 $invoice->lines()->create([
-                    'product_id' => $line->product_id,
-                    'description' => $line->description,
-                    'quantity' => $line->quantity,
-                    'unit_price' => $line->unit_price,
-                    'vat_rate' => $line->vat_rate,
-                    'line_total' => round($line->quantity * (float) $line->unit_price, 2),
+                    'product_id' => $line['product_id'],
+                    'description' => $line['description'],
+                    'quantity' => $line['quantity'],
+                    'unit_price' => $line['unit_price'],
+                    'vat_rate' => $line['vat_rate'],
+                    'discount_percent' => $line['discount_percent'],
+                    'discount_amount' => $line['discount_amount'],
+                    'line_total' => $line['line_total'],
                 ]);
             }
 
@@ -103,7 +127,7 @@ class InvoiceService
 
     /**
      * إصدار الفاتورة (مسودة → مصدرة):
-     *  - قيد المبيعات: مدين 1030 الإجمالي / دائن 4010 الصافي / دائن 2020 الضريبة
+     *  - قيد المبيعات: مدين 1030 الإجمالي / دائن 4010 الصافي بعد الخصم / دائن 2020 الضريبة
      *  - قيد تكلفة البضاعة: مدين 5010 / دائن 1040 (إن وُجدت تكلفة)
      *  - خصم المخزون من المستودع 1 عبر StockService
      *  - توليد ZATCA TLV وحفظه في zatca_qr
@@ -124,13 +148,15 @@ class InvoiceService
         DB::transaction(function () use ($invoice) {
             $journal = app(JournalService::class);
 
-            // قيد المبيعات: مدين العملاء / دائن الإيرادات + ضريبة مستحقة
+            // قيد المبيعات: مدين العملاء / دائن الإيرادات + ضريبة مستحقة.
+            // (v1.7: الإيرادات هي الصافي بعد الخصم — subtotal − discount_amount —
+            // حتى لا تُضخَّم الإيرادات بقيمة الخصم؛ للفواتير بلا خصم تطابق السابق.)
             $journal->post(
                 $invoice->date->format('Y-m-d'),
                 'فاتورة مبيعات '.$invoice->number,
                 [
                     ['account_code' => '1030', 'debit' => round((float) $invoice->total, 2), 'credit' => 0, 'description' => 'فاتورة '.$invoice->number],
-                    ['account_code' => '4010', 'debit' => 0, 'credit' => round((float) $invoice->subtotal, 2), 'description' => 'إيرادات مبيعات '.$invoice->number],
+                    ['account_code' => '4010', 'debit' => 0, 'credit' => $invoice->netSubtotal(), 'description' => 'إيرادات مبيعات '.$invoice->number],
                     ['account_code' => '2020', 'debit' => 0, 'credit' => round((float) $invoice->vat_amount, 2), 'description' => 'ضريبة القيمة المضافة '.$invoice->number],
                 ],
                 'invoice',

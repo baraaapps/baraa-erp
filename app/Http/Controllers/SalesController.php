@@ -15,14 +15,17 @@ class SalesController extends Controller
 
     public function customers()
     {
-        $customers = Customer::withCount('invoices')->orderBy('name')->get();
+        $customers = Customer::withCount('invoices')->with('priceList')->orderBy('name')->get();
+        $priceLists = \App\Models\PriceList::where('is_active', true)->orderBy('name')->get();
 
-        return view('sales.customers', compact('customers'));
+        return view('sales.customers', compact('customers', 'priceLists'));
     }
 
     public function customersCreate()
     {
-        return view('sales.customer_form');
+        $priceLists = \App\Models\PriceList::where('is_active', true)->orderBy('name')->get();
+
+        return view('sales.customer_form', compact('priceLists'));
     }
 
     public function customersStore(Request $request)
@@ -33,6 +36,7 @@ class SalesController extends Controller
             'email' => 'nullable|email|max:255',
             'city' => 'nullable|string|max:100',
             'vat_number' => 'nullable|string|max:50',
+            'price_list_id' => 'nullable|exists:price_lists,id',
             'is_active' => 'nullable|boolean',
         ]);
 
@@ -41,6 +45,19 @@ class SalesController extends Controller
         Customer::create($data);
 
         return redirect()->route('sales.customers')->with('success', 'تم إضافة العميل بنجاح.');
+    }
+
+    /** إسناد قائمة أسعار (أو إزالتها) لعميل موجود — v1.7. */
+    public function assignPriceList(Request $request, Customer $customer)
+    {
+        $data = $request->validate([
+            'price_list_id' => 'nullable|exists:price_lists,id',
+        ]);
+
+        $customer->price_list_id = $data['price_list_id'] ?? null;
+        $customer->save();
+
+        return redirect()->route('sales.customers')->with('success', 'تم تحديث قائمة أسعار العميل «'.$customer->name.'».');
     }
 
     /* ================= عروض الأسعار ================= */
@@ -71,7 +88,7 @@ class SalesController extends Controller
             'lines.*.description' => 'required|string|max:255',
             'lines.*.product_id' => 'nullable|integer',
             'lines.*.quantity' => 'required|integer|min:1',
-            'lines.*.unit_price' => 'required|numeric|min:0',
+            'lines.*.unit_price' => 'nullable|numeric|min:0',
             'lines.*.vat_rate' => 'nullable|numeric|min:0|max:100',
         ]);
 
@@ -79,6 +96,15 @@ class SalesController extends Controller
         if (empty($lines)) {
             return back()->withInput()->withErrors('أضف بنداً واحداً على الأقل.');
         }
+        // (v1.7) عرض السعر يأخذ أسعار قائمة العميل افتراضيًا؛ الخصومات
+        // التلقائية لا تُطبَّق على عروض الأسعار — تُطبَّق عند تحويلها لفاتورة.
+        $customer = Customer::find($data['customer_id']);
+        $pricing = app(\App\Services\PricingService::class);
+        $lines = $pricing->resolveLines($customer, $lines);
+        foreach ($lines as &$line) {
+            unset($line['discount_percent'], $line['discount_amount'], $line['discount_label']);
+        }
+        unset($line);
         $totals = $service->totals($lines);
 
         $quotation = Quotation::create([
@@ -149,12 +175,13 @@ class SalesController extends Controller
         $quotations = Quotation::where('status', 'accepted')->orderByDesc('date')->get();
         $products = $this->products();
         $prefill = null;
+        $promotions = app(\App\Services\PricingService::class)->activePromotions();
 
         if ($request->filled('quotation_id')) {
             $prefill = Quotation::with('lines')->find($request->integer('quotation_id'));
         }
 
-        return view('sales.invoice_form', compact('customers', 'quotations', 'products', 'prefill'));
+        return view('sales.invoice_form', compact('customers', 'quotations', 'products', 'prefill', 'promotions'));
     }
 
     public function invoicesStore(Request $request, InvoiceService $service)
@@ -169,7 +196,8 @@ class SalesController extends Controller
             'lines.*.description' => 'required|string|max:255',
             'lines.*.product_id' => 'nullable|integer',
             'lines.*.quantity' => 'required|integer|min:1',
-            'lines.*.unit_price' => 'required|numeric|min:0',
+            'lines.*.unit_price' => 'nullable|numeric|min:0',
+            'lines.*.discount_percent' => 'nullable|numeric|min:0|max:100',
             'lines.*.vat_rate' => 'nullable|numeric|min:0|max:100',
         ]);
 
@@ -177,6 +205,10 @@ class SalesController extends Controller
         if (empty($lines)) {
             return back()->withInput()->withErrors('أضف بنداً واحداً على الأقل.');
         }
+        // (v1.7) حلّ الأسعار والخصومات: سعر قائمة العميل افتراضيًا +
+        // أفضل خصم منطبق لكل سطر (قاعدة الخصم الواحد — بلا تجميع).
+        $customer = Customer::find($data['customer_id']);
+        $lines = app(\App\Services\PricingService::class)->resolveLines($customer, $lines);
         $totals = $service->totals($lines);
 
         $invoice = Invoice::create([
@@ -186,6 +218,7 @@ class SalesController extends Controller
             'date' => $data['date'],
             'due_date' => $data['due_date'] ?? null,
             'subtotal' => $totals['subtotal'],
+            'discount_amount' => $totals['discount'],
             'vat_amount' => $totals['vat'],
             'total' => $totals['total'],
             'paid_amount' => 0,
@@ -200,7 +233,9 @@ class SalesController extends Controller
                 'quantity' => $line['quantity'],
                 'unit_price' => $line['unit_price'],
                 'vat_rate' => $line['vat_rate'] ?? 15,
-                'line_total' => round($line['quantity'] * $line['unit_price'], 2),
+                'discount_percent' => $line['discount_percent'],
+                'discount_amount' => $line['discount_amount'],
+                'line_total' => $line['line_total'],
             ]);
         }
 
@@ -287,7 +322,8 @@ class SalesController extends Controller
                 'description' => trim($line['description']),
                 'product_id' => ! empty($line['product_id']) ? (int) $line['product_id'] : null,
                 'quantity' => (int) ($line['quantity'] ?? 1),
-                'unit_price' => (float) ($line['unit_price'] ?? 0),
+                'unit_price' => isset($line['unit_price']) && $line['unit_price'] !== '' ? (float) $line['unit_price'] : null,
+                'discount_percent' => isset($line['discount_percent']) && $line['discount_percent'] !== '' ? (float) $line['discount_percent'] : null,
                 'vat_rate' => (float) ($line['vat_rate'] ?? 15),
             ];
         }

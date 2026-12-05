@@ -29,13 +29,17 @@
                     <tr>
                         <td>{{ $line->description }}</td>
                         <td class="num">{{ $line->quantity }}</td>
-                        <td class="num">{{ number_format($line->unit_price, 2) }} ر.س</td>
+                        <td class="num">{{ number_format($line->netUnitPrice(), 2) }} ر.س</td>
                         <td class="num">{{ number_format($line->line_total + round($line->line_total * $line->vat_rate / 100, 2), 2) }} ر.س</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
-                <tr><td colspan="3">الصافي (قبل الضريبة)</td><td class="num">{{ number_format($invoice->subtotal, 2) }} ر.س</td></tr>
+                <tr><td colspan="3">الصافي قبل الخصم</td><td class="num">{{ number_format($invoice->subtotal, 2) }} ر.س</td></tr>
+                @if($invoice->discount_amount > 0)
+                    <tr><td colspan="3">إجمالي الخصم</td><td class="num">− {{ number_format($invoice->discount_amount, 2) }} ر.س</td></tr>
+                    <tr><td colspan="3">الصافي بعد الخصم</td><td class="num">{{ number_format($invoice->netSubtotal(), 2) }} ر.س</td></tr>
+                @endif
                 <tr><td colspan="3">ضريبة القيمة المضافة (15%)</td><td class="num">{{ number_format($invoice->vat_amount, 2) }} ر.س</td></tr>
                 <tr><td colspan="3"><strong>الإجمالي المستحق</strong></td><td class="num"><strong>{{ number_format($invoice->total, 2) }} ر.س</strong></td></tr>
                 @if($payment)

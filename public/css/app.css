@@ -214,3 +214,11 @@ select.form-control{appearance:auto}
 .row-overdue{background:var(--red-soft)}
 .kpi-sub{font-size:.82rem; color:var(--muted); margin-top:4px}
 .kpi-sub a{color:inherit; text-decoration:underline}
+
+/* v1.7 — قوائم الأسعار والخصومات والعروض */
+.promo-banner{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+.promo-banner .badge{white-space:nowrap}
+.price-list-assign{display:inline-block; min-width:150px}
+.price-list-assign .form-control{padding:6px 8px; font-size:13px}
+@media (max-width:900px){ .price-list-assign{min-width:120px} }
+@media (max-width:640px){ .hide-sm{display:none} }

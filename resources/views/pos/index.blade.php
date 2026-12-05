@@ -3,6 +3,14 @@
 @section('title', 'نقاط البيع')
 
 @section('content')
+@if($promotions->isNotEmpty())
+    <div class="alert alert-info promo-banner">
+        🎉 <strong>عروض ترويجية سارية الآن:</strong>
+        @foreach($promotions as $promo)
+            <span class="badge badge-turq">{{ $promo->name }} — خصم {{ number_format($promo->percent, 2) }}% {{ $promo->product ? 'على '.$promo->product->name : 'على كل المنتجات' }}</span>
+        @endforeach
+    </div>
+@endif
 <div class="grid-kpi">
     <div class="kpi turq">
         <div class="kpi-label">مبيعات اليوم ({{ $summary['date'] }})</div>
@@ -71,10 +79,10 @@
             </div>
 
             <label class="form-label">العميل (اختياري)</label>
-            <select name="customer_id" class="form-control">
+            <select name="customer_id" id="customerSelect" class="form-control">
                 <option value="">عميل نقدي (بدون اسم)</option>
                 @foreach($customers as $customer)
-                    <option value="{{ $customer->id }}">{{ $customer->name }}</option>
+                    <option value="{{ $customer->id }}">{{ $customer->name }}{{ $customer->priceList ? ' — '.$customer->priceList->name : '' }}</option>
                 @endforeach
             </select>
 
@@ -90,7 +98,9 @@
             </div>
 
             <div class="pos-totals">
-                <div class="pos-total-row"><span>الصافي (قبل الضريبة)</span><strong id="subtotalVal">0.00 ر.س</strong></div>
+                <div class="pos-total-row"><span>الصافي قبل الخصم</span><strong id="grossVal">0.00 ر.س</strong></div>
+                <div class="pos-total-row" id="discountRow" style="display:none"><span>إجمالي الخصم</span><strong id="discountVal">0.00 ر.س</strong></div>
+                <div class="pos-total-row"><span>الصافي بعد الخصم (قبل الضريبة)</span><strong id="subtotalVal">0.00 ر.س</strong></div>
                 <div class="pos-total-row"><span>ضريبة القيمة المضافة (15%)</span><strong id="vatVal">0.00 ر.س</strong></div>
                 <div class="pos-total-row grand"><span>الإجمالي المستحق</span><strong id="totalVal">0.00 ر.س</strong></div>
             </div>
@@ -129,6 +139,64 @@
     var searchInput = document.getElementById('posSearch');
     var grid = document.getElementById('productGrid');
     var noResults = document.getElementById('noResults');
+
+    // (v1.7) تسعير العميل: قائمة أسعاره + أفضل خصم منطبق — نفس قاعدة
+    // الخادم (خصم واحد فقط: الأعلى نسبةً؛ عند التعادل عرض ثم شريحة ثم خصم ثابت).
+    var standardPrices = {};
+    Object.keys(products).forEach(function (id) { standardPrices[id] = products[id].price; });
+    var pricing = { flat_percent: 0, promotions: [], tiers: [] };
+    var pricingUrlTemplate = "{{ route('pricing.customer-prices', ['customer' => '__ID__']) }}";
+
+    function bestDiscount(id, qty) {
+        var best = { percent: 0, rank: 9 };
+        function consider(percent, rank) {
+            if (percent > best.percent || (percent === best.percent && rank < best.rank)) {
+                best = { percent: percent, rank: rank };
+            }
+        }
+        if (pricing.flat_percent > 0) consider(pricing.flat_percent, 2);
+        pricing.promotions.forEach(function (p) {
+            if (p.product_id === null || String(p.product_id) === String(id)) consider(p.percent, 0);
+        });
+        pricing.tiers.forEach(function (t) {
+            if (qty >= t.min_quantity && (t.product_id === null || String(t.product_id) === String(id))) consider(t.percent, 1);
+        });
+        return best.percent;
+    }
+
+    function refreshGridPrices() {
+        document.querySelectorAll('.pos-product').forEach(function (el) {
+            el.dataset.price = products[el.dataset.id].price;
+            var span = el.querySelector('.pos-product-price');
+            if (span) span.textContent = products[el.dataset.id].price.toFixed(2) + ' ر.س';
+        });
+    }
+
+    function applyCustomerPricing(data) {
+        var map = data.prices || {};
+        Object.keys(products).forEach(function (id) {
+            if (map[id] !== undefined) products[id].price = parseFloat(map[id]);
+        });
+        pricing = { flat_percent: data.flat_percent || 0, promotions: data.promotions || [], tiers: data.tiers || [] };
+        refreshGridPrices();
+        render();
+    }
+
+    function resetCustomerPricing() {
+        Object.keys(products).forEach(function (id) { products[id].price = standardPrices[id]; });
+        pricing = { flat_percent: 0, promotions: [], tiers: [] };
+        refreshGridPrices();
+        render();
+    }
+
+    document.getElementById('customerSelect').addEventListener('change', function (e) {
+        var id = e.target.value;
+        if (!id) { resetCustomerPricing(); return; }
+        fetch(pricingUrlTemplate.replace('__ID__', id))
+            .then(function (r) { return r.json(); })
+            .then(applyCustomerPricing)
+            .catch(function () { /* يبقى السعر القياسي عند فشل الجلب */ });
+    });
 
     function norm(s) { return (s || '').toString().trim().toLowerCase(); }
 
@@ -180,7 +248,7 @@
     function render() {
         var body = document.getElementById('cartBody');
         var inputs = document.getElementById('cartInputs');
-        var subtotal = 0, vat = 0, idx = 0;
+        var subtotal = 0, vat = 0, gross = 0, discount = 0, idx = 0;
         body.innerHTML = '';
         inputs.innerHTML = '';
         var ids = Object.keys(cart);
@@ -189,9 +257,11 @@
         }
         ids.forEach(function (id) {
             var item = cart[id];
-            var net = Math.round(item.qty * item.price * 100) / 100;
+            var lineGross = Math.round(item.qty * item.price * 100) / 100;
+            var discAmt = Math.round(lineGross * bestDiscount(id, item.qty)) / 100;
+            var net = Math.round((lineGross - discAmt) * 100) / 100;
             var lineVat = Math.round(net * item.vat / 100 * 100) / 100;
-            subtotal += net; vat += lineVat;
+            gross += lineGross; discount += discAmt; subtotal += net; vat += lineVat;
             var tr = document.createElement('tr');
             tr.innerHTML =
                 '<td>' + item.name + '</td>' +
@@ -215,7 +285,12 @@
         });
         subtotal = Math.round(subtotal * 100) / 100;
         vat = Math.round(vat * 100) / 100;
+        gross = Math.round(gross * 100) / 100;
+        discount = Math.round(discount * 100) / 100;
         var total = Math.round((subtotal + vat) * 100) / 100;
+        document.getElementById('grossVal').textContent = money(gross);
+        document.getElementById('discountRow').style.display = discount > 0 ? '' : 'none';
+        document.getElementById('discountVal').textContent = '− ' + money(discount);
         document.getElementById('subtotalVal').textContent = money(subtotal);
         document.getElementById('vatVal').textContent = money(vat);
         document.getElementById('totalVal').textContent = money(total);

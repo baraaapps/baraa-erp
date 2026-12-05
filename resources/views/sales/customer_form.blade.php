@@ -35,6 +35,15 @@
                 <input type="text" id="vat_number" name="vat_number" class="form-control num" value="{{ old('vat_number') }}" placeholder="300000000000003">
             </div>
             <div class="form-group">
+                <label for="price_list_id">قائمة الأسعار (اختياري)</label>
+                <select id="price_list_id" name="price_list_id" class="form-control">
+                    <option value="">السعر القياسي</option>
+                    @foreach($priceLists as $list)
+                        <option value="{{ $list->id }}" {{ (int) old('price_list_id') === (int) $list->id ? 'selected' : '' }}>{{ $list->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-group">
                 <label for="is_active">الحالة</label>
                 <select id="is_active" name="is_active" class="form-control">
                     <option value="1" selected>نشط</option>

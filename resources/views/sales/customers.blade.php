@@ -24,6 +24,7 @@
                         <th>البريد الإلكتروني</th>
                         <th>المدينة</th>
                         <th>الرقم الضريبي</th>
+                        <th>قائمة الأسعار</th>
                         <th>الفواتير</th>
                         <th>الرصيد المستحق</th>
                         <th>الحالة</th>
@@ -37,6 +38,21 @@
                             <td>{{ $customer->email ?? '—' }}</td>
                             <td>{{ $customer->city ?? '—' }}</td>
                             <td class="num">{{ $customer->vat_number ?? '—' }}</td>
+                            <td>
+                                @if(auth()->user()?->hasPermission('sales.manage'))
+                                    <form method="POST" action="{{ route('sales.customers.assign-price-list', $customer) }}" class="price-list-assign">
+                                        @csrf
+                                        <select name="price_list_id" class="form-control" onchange="this.form.submit()">
+                                            <option value="">السعر القياسي</option>
+                                            @foreach($priceLists as $list)
+                                                <option value="{{ $list->id }}" {{ (int) $customer->price_list_id === (int) $list->id ? 'selected' : '' }}>{{ $list->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </form>
+                                @else
+                                    {{ $customer->priceList->name ?? 'السعر القياسي' }}
+                                @endif
+                            </td>
                             <td class="num">{{ $customer->invoices_count }}</td>
                             <td class="num">{{ number_format($customer->balance(), 2) }} ر.س</td>
                             <td>

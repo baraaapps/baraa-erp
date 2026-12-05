@@ -30,7 +30,8 @@
                     <th>البيان</th>
                     <th>المنتج</th>
                     <th>الكمية المرتجعة</th>
-                    <th>سعر الوحدة</th>
+                    <th>سعر الوحدة (بعد الخصم)</th>
+                    <th>الخصم %</th>
                     <th>الضريبة %</th>
                     <th>صافي البند</th>
                 </tr>
@@ -42,20 +43,27 @@
                         <td>{{ $line->product->name ?? '—' }}</td>
                         <td class="num">{{ $line->quantity }}</td>
                         <td class="num">{{ number_format($line->unit_price, 2) }} ر.س</td>
+                        <td class="num">
+                            @if($line->discount_percent > 0)
+                                <span class="badge badge-turq">{{ number_format($line->discount_percent, 2) }}%</span>
+                            @else
+                                —
+                            @endif
+                        </td>
                         <td class="num">{{ number_format($line->vat_rate, 2) }}%</td>
                         <td class="num">{{ number_format($line->line_total, 2) }} ر.س</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
-                <tr><td colspan="5">الصافي</td><td class="num">{{ number_format($return->subtotal, 2) }} ر.س</td></tr>
-                <tr><td colspan="5">ضريبة القيمة المضافة (15%)</td><td class="num">{{ number_format($return->vat_amount, 2) }} ر.س</td></tr>
-                <tr><td colspan="5"><strong>إجمالي الإشعار الدائن</strong></td><td class="num"><strong>{{ number_format($return->total, 2) }} ر.س</strong></td></tr>
+                <tr><td colspan="6">الصافي</td><td class="num">{{ number_format($return->subtotal, 2) }} ر.س</td></tr>
+                <tr><td colspan="6">ضريبة القيمة المضافة (15%)</td><td class="num">{{ number_format($return->vat_amount, 2) }} ر.س</td></tr>
+                <tr><td colspan="6"><strong>إجمالي الإشعار الدائن</strong></td><td class="num"><strong>{{ number_format($return->total, 2) }} ر.س</strong></td></tr>
             </tfoot>
         </table>
     </div>
 
-    <p class="muted small">هذا الإشعار يُعيد البضاعة المذكورة إلى المخزون ويُخفّض رصيد العميل بمبلغ {{ number_format($return->total, 2) }} ر.س، مع قيد عكسي متوازن (مدين إيرادات المبيعات والضريبة المستحقة / دائن العملاء).</p>
+    <p class="muted small">هذا الإشعار يُعيد البضاعة المذكورة إلى المخزون ويُخفّض رصيد العميل بمبلغ {{ number_format($return->total, 2) }} ر.س، مع قيد عكسي متوازن (مدين إيرادات المبيعات والضريبة المستحقة / دائن العملاء). أسعار الوحدة أعلاه هي الأسعار بعد الخصم — المرتجع يردّ ما دفعه العميل فعلًا لا سعر القائمة.</p>
 
     @if($return->notes)
         <p class="mt"><span class="muted">ملاحظات:</span> {{ $return->notes }}</p>

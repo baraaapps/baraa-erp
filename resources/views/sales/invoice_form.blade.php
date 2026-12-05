@@ -15,6 +15,15 @@
         ])->all();
     }
 @endphp
+@if($promotions->isNotEmpty())
+    <div class="alert alert-info promo-banner">
+        🎉 <strong>عروض ترويجية سارية الآن:</strong>
+        @foreach($promotions as $promo)
+            <span class="badge badge-turq">{{ $promo->name }} — خصم {{ number_format($promo->percent, 2) }}% {{ $promo->product ? 'على '.$promo->product->name : 'على كل المنتجات' }}</span>
+        @endforeach
+        <span class="muted">تُطبَّق تلقائيًا على سطور الفاتورة (الأعلى نسبةً فقط، بلا تجميع).</span>
+    </div>
+@endif
 <form method="POST" action="{{ route('sales.invoices.store') }}">
     @csrf
     <div class="card">
@@ -57,7 +66,7 @@
         </div>
     </div>
 
-    @include('sales._lines', ['products' => $products, 'prefillLines' => $prefillLines])
+    @include('sales._lines', ['products' => $products, 'prefillLines' => $prefillLines, 'showDiscount' => true])
 
     <button type="submit" class="btn btn-primary">حفظ الفاتورة كمسودة</button>
     <a href="{{ route('sales.invoices') }}" class="btn">إلغاء</a>

@@ -21,8 +21,9 @@ class PosController extends Controller
         });
         $customers = Customer::where('is_active', true)->orderBy('name')->get();
         $summary = $pos->dailySummary();
+        $promotions = app(\App\Services\PricingService::class)->activePromotions();
 
-        return view('pos.index', compact('products', 'customers', 'summary'));
+        return view('pos.index', compact('products', 'customers', 'summary', 'promotions'));
     }
 
     /** بحث المنتجات بالاسم أو SKU أو الباركود (JSON لقارئ الباركود والبحث السريع). */

@@ -31,6 +31,11 @@ class ReturnService
     /**
      * إنشاء مرتجع مبيعات من فاتورة مصدرة.
      *
+     * (v1.7: المرتجع يردّ السعر بعد الخصم لا سعر القائمة — تُمرَّر نسبة
+     * خصم السطر الأصلي إلى InvoiceService::totals() فيُحسب الصافي
+     * والضريبة على المبلغ المخصوم، وتُحفظ نسبة الخصم وسعر الوحدة بعد
+     * الخصم على سطر المرتجع.)
+     *
      * @param  array<int, array{invoice_line_id: int, quantity: int}>  $lines
      */
     public function createSalesReturn(Invoice $invoice, array $lines, ?string $date = null, ?string $notes = null): SalesReturn
@@ -47,14 +52,17 @@ class ReturnService
         }
 
         $totals = app(InvoiceService::class)->totals($resolved);
+        // (v1.7: totals()['subtotal'] هو الإجمالي قبل الخصم؛ صافي المرتجع
+        // والإشعار الدائن هو الصافي بعد الخصم، فيُستخدم للقيد العكسي.)
+        $netSubtotal = round($totals['subtotal'] - $totals['discount'], 2);
 
-        return DB::transaction(function () use ($invoice, $resolved, $totals, $date, $notes) {
+        return DB::transaction(function () use ($invoice, $resolved, $totals, $netSubtotal, $date, $notes) {
             $return = SalesReturn::create([
                 'number' => $this->nextSalesReturnNumber(),
                 'invoice_id' => $invoice->id,
                 'customer_id' => $invoice->customer_id,
                 'date' => $date ?? now()->format('Y-m-d'),
-                'subtotal' => $totals['subtotal'],
+                'subtotal' => $netSubtotal,
                 'vat_amount' => $totals['vat'],
                 'total' => $totals['total'],
                 'status' => 'posted',
@@ -67,9 +75,10 @@ class ReturnService
                     'product_id' => $row['product_id'],
                     'description' => $row['description'],
                     'quantity' => $row['quantity'],
-                    'unit_price' => $row['unit_price'],
+                    'unit_price' => $row['discounted_unit_price'],
+                    'discount_percent' => $row['discount_percent'],
                     'vat_rate' => $row['vat_rate'],
-                    'line_total' => round($row['quantity'] * $row['unit_price'], 2),
+                    'line_total' => round($row['quantity'] * $row['discounted_unit_price'], 2),
                 ]);
             }
 
@@ -99,9 +108,10 @@ class ReturnService
             $returnDate = $return->date->format('Y-m-d');
 
             // قيد عكسي للمبيعات: مدين إيرادات + ضريبة مستحقة / دائن عملاء.
+            // (v1.7: الإيرادات المعكوسة هي الصافي بعد الخصم.)
             if ($totals['total'] > 0) {
                 $journalLines = [
-                    ['account_code' => '4010', 'debit' => $totals['subtotal'], 'credit' => 0, 'description' => 'مرتجع مبيعات '.$return->number],
+                    ['account_code' => '4010', 'debit' => $netSubtotal, 'credit' => 0, 'description' => 'مرتجع مبيعات '.$return->number],
                 ];
                 if ($totals['vat'] > 0) {
                     $journalLines[] = ['account_code' => '2020', 'debit' => $totals['vat'], 'credit' => 0, 'description' => 'ضريبة مرتجع '.$return->number];
@@ -231,8 +241,10 @@ class ReturnService
 
     /**
      * مطابقة سطور الطلب مع سطور الفاتورة الأصلية والتحقق من الكميات القابلة للإرجاع.
+     * (v1.7: تُمرَّر نسبة خصم السطر الأصلي فيُحسب المرتجع على السعر بعد
+     * الخصم؛ 'discounted_unit_price' هو سعر الوحدة بعد الخصم للعرض والتخزين.)
      *
-     * @return array<int, array{invoice_line_id: int, product_id: ?int, description: string, quantity: int, unit_price: float, vat_rate: float}>
+     * @return array<int, array{invoice_line_id: int, product_id: ?int, description: string, quantity: int, unit_price: float, discount_percent: float, discounted_unit_price: float, vat_rate: float}>
      */
     protected function resolveSalesLines(Invoice $invoice, array $lines): array
     {
@@ -271,6 +283,8 @@ class ReturnService
                 'description' => $original->description,
                 'quantity' => $quantity,
                 'unit_price' => (float) $original->unit_price,
+                'discount_percent' => (float) $original->discount_percent,
+                'discounted_unit_price' => $original->netUnitPrice(),
                 'vat_rate' => (float) $original->vat_rate,
             ];
         }

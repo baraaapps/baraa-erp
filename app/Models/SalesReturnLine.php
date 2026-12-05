@@ -14,12 +14,14 @@ class SalesReturnLine extends Model
         'description',
         'quantity',
         'unit_price',
+        'discount_percent',
         'vat_rate',
         'line_total',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:2',
+        'discount_percent' => 'decimal:2',
         'vat_rate' => 'decimal:2',
         'line_total' => 'decimal:2',
     ];

@@ -32,6 +32,7 @@
                     <th>المنتج</th>
                     <th>الكمية</th>
                     <th>سعر الوحدة</th>
+                    <th>الخصم</th>
                     <th>الضريبة %</th>
                     <th>صافي البند</th>
                 </tr>
@@ -43,20 +44,32 @@
                         <td>{{ $line->product->name ?? '—' }}</td>
                         <td class="num">{{ $line->quantity }}</td>
                         <td class="num">{{ number_format($line->unit_price, 2) }} ر.س</td>
+                        <td class="num">
+                            @if($line->discount_percent > 0)
+                                <span class="badge badge-turq">{{ number_format($line->discount_percent, 2) }}%</span><br>
+                                <span class="muted">− {{ number_format($line->discount_amount, 2) }} ر.س</span>
+                            @else
+                                —
+                            @endif
+                        </td>
                         <td class="num">{{ number_format($line->vat_rate, 2) }}%</td>
                         <td class="num">{{ number_format($line->line_total, 2) }} ر.س</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
-                <tr><td colspan="5">الصافي</td><td class="num">{{ number_format($invoice->subtotal, 2) }} ر.س</td></tr>
-                <tr><td colspan="5">ضريبة القيمة المضافة (15%)</td><td class="num">{{ number_format($invoice->vat_amount, 2) }} ر.س</td></tr>
-                <tr><td colspan="5">الإجمالي</td><td class="num">{{ number_format($invoice->total, 2) }} ر.س</td></tr>
-                <tr><td colspan="5">المدفوع</td><td class="num">{{ number_format($invoice->paid_amount, 2) }} ر.س</td></tr>
-                @if($invoice->returned_amount > 0)
-                    <tr><td colspan="5">المرتجع (إشعارات دائنة)</td><td class="num">{{ number_format($invoice->returned_amount, 2) }} ر.س</td></tr>
+                <tr><td colspan="6">الصافي قبل الخصم</td><td class="num">{{ number_format($invoice->subtotal, 2) }} ر.س</td></tr>
+                @if($invoice->discount_amount > 0)
+                    <tr><td colspan="6">إجمالي الخصم</td><td class="num">− {{ number_format($invoice->discount_amount, 2) }} ر.س</td></tr>
+                    <tr><td colspan="6">الصافي بعد الخصم</td><td class="num">{{ number_format($invoice->netSubtotal(), 2) }} ر.س</td></tr>
                 @endif
-                <tr><td colspan="5">المتبقي</td><td class="num">{{ number_format($invoice->remaining(), 2) }} ر.س</td></tr>
+                <tr><td colspan="6">ضريبة القيمة المضافة (15%)</td><td class="num">{{ number_format($invoice->vat_amount, 2) }} ر.س</td></tr>
+                <tr><td colspan="6">الإجمالي</td><td class="num">{{ number_format($invoice->total, 2) }} ر.س</td></tr>
+                <tr><td colspan="6">المدفوع</td><td class="num">{{ number_format($invoice->paid_amount, 2) }} ر.س</td></tr>
+                @if($invoice->returned_amount > 0)
+                    <tr><td colspan="6">المرتجع (إشعارات دائنة)</td><td class="num">{{ number_format($invoice->returned_amount, 2) }} ر.س</td></tr>
+                @endif
+                <tr><td colspan="6">المتبقي</td><td class="num">{{ number_format($invoice->remaining(), 2) }} ر.س</td></tr>
             </tfoot>
         </table>
     </div>

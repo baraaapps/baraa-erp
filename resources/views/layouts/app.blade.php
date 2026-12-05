@@ -51,6 +51,9 @@
             @if(Route::has('pos.index'))<a href="{{ route('pos.index') }}" class="nav-link {{ request()->routeIs('pos.*') ? 'active' : '' }}">🛒 نقاط البيع</a>@endif
             @if(Route::has('sales.returns'))<a href="{{ route('sales.returns') }}" class="nav-link {{ request()->routeIs('sales.returns*') ? 'active' : '' }}">↩️ المرتجعات والإشعارات الدائنة</a>@endif
             @if(Route::has('installments.index'))<a href="{{ route('installments.index') }}" class="nav-link {{ request()->routeIs('installments.*') ? 'active' : '' }}">📅 خطط التقسيط</a>@endif
+            @if(Route::has('pricing.price-lists'))<a href="{{ route('pricing.price-lists') }}" class="nav-link {{ request()->routeIs('pricing.price-lists*') ? 'active' : '' }}">💰 قوائم الأسعار</a>@endif
+            @if(Route::has('pricing.discount-rules'))<a href="{{ route('pricing.discount-rules') }}" class="nav-link {{ request()->routeIs('pricing.discount-rules*') ? 'active' : '' }}">🏷️ قواعد الخصم</a>@endif
+            @if(Route::has('pricing.promotions'))<a href="{{ route('pricing.promotions') }}" class="nav-link {{ request()->routeIs('pricing.promotions*') ? 'active' : '' }}">🎉 العروض الترويجية</a>@endif
             @endif
             @if($me?->hasPermission('purchases.view'))
             <div class="nav-group">المشتريات</div>
