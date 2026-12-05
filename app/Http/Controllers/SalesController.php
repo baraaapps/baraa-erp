@@ -127,11 +127,20 @@ class SalesController extends Controller
 
     /* ================= الفواتير ================= */
 
-    public function invoices()
+    public function invoices(Request $request)
     {
-        $invoices = Invoice::with('customer')->orderByDesc('date')->orderByDesc('id')->get();
+        // (v1.5) تصفية حسب المصدر: pos = مبيعات نقاط البيع فقط.
+        $source = $request->query('source');
+        $query = Invoice::with('customer')->orderByDesc('date')->orderByDesc('id');
+        if (in_array($source, ['pos', 'regular'], true)) {
+            $query->where('source', $source);
+        } else {
+            $source = null;
+        }
 
-        return view('sales.invoices', compact('invoices'));
+        $invoices = $query->get();
+
+        return view('sales.invoices', compact('invoices', 'source'));
     }
 
     public function invoicesCreate(Request $request)

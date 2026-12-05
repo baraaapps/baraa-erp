@@ -11,6 +11,8 @@ class InvoicePayment extends Model
         'invoice_id',
         'date',
         'amount',
+        'tendered_amount',
+        'change_amount',
         'method',
         'reference',
     ];
@@ -18,6 +20,8 @@ class InvoicePayment extends Model
     protected $casts = [
         'date' => 'date',
         'amount' => 'decimal:2',
+        'tendered_amount' => 'decimal:2',
+        'change_amount' => 'decimal:2',
     ];
 
     public function invoice(): BelongsTo

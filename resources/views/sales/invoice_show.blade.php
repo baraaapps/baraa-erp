@@ -15,6 +15,10 @@
             </p>
         </div>
         <span class="badge {{ \App\Http\Controllers\SalesController::invoiceStatusBadge($invoice->status) }}">{{ \App\Http\Controllers\SalesController::invoiceStatusLabel($invoice->status) }}</span>
+        @if($invoice->isPos())
+            <span class="badge badge-turq">نقاط بيع</span>
+            <a href="{{ route('pos.receipt', $invoice) }}" class="btn btn-sm btn-outline">🖨️ الإيصال</a>
+        @endif
         @if($invoice->returnStatus() !== 'none')
             <span class="badge {{ $invoice->returnStatus() === 'full' ? 'badge-red' : 'badge-amber' }}">{{ $invoice->returnStatusLabel() }} ({{ number_format($invoice->returned_amount, 2) }} ر.س)</span>
         @endif

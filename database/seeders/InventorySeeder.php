@@ -10,17 +10,17 @@ use Illuminate\Database\Seeder;
 class InventorySeeder extends Seeder
 {
     /**
-     * @var array<int, array{name: string, cost: float, sale: float, stock: int}>
+     * @var array<int, array{name: string, cost: float, sale: float, stock: int, barcode: string}>
      */
     private const PRODUCTS = [
-        ['name' => 'لابتوب HP 250', 'cost' => 2200, 'sale' => 2999, 'stock' => 20],
-        ['name' => 'شاشة سامسونج 24', 'cost' => 450, 'sale' => 649, 'stock' => 15],
-        ['name' => 'طابعة HP LaserJet', 'cost' => 700, 'sale' => 950, 'stock' => 10],
-        ['name' => 'كرسي مكتب', 'cost' => 300, 'sale' => 450, 'stock' => 25],
-        ['name' => 'مكيف سبيلت 18000', 'cost' => 1400, 'sale' => 1899, 'stock' => 8],
-        ['name' => 'ثلاجة صغيرة', 'cost' => 800, 'sale' => 1099, 'stock' => 6],
-        ['name' => 'ماوس لاسلكي', 'cost' => 45, 'sale' => 79, 'stock' => 50],
-        ['name' => 'لوحة مفاتيح', 'cost' => 80, 'sale' => 129, 'stock' => 40],
+        ['name' => 'لابتوب HP 250', 'cost' => 2200, 'sale' => 2999, 'stock' => 20, 'barcode' => '622000100001'],
+        ['name' => 'شاشة سامسونج 24', 'cost' => 450, 'sale' => 649, 'stock' => 15, 'barcode' => '622000100002'],
+        ['name' => 'طابعة HP LaserJet', 'cost' => 700, 'sale' => 950, 'stock' => 10, 'barcode' => '622000100003'],
+        ['name' => 'كرسي مكتب', 'cost' => 300, 'sale' => 450, 'stock' => 25, 'barcode' => '622000100004'],
+        ['name' => 'مكيف سبيلت 18000', 'cost' => 1400, 'sale' => 1899, 'stock' => 8, 'barcode' => '622000100005'],
+        ['name' => 'ثلاجة صغيرة', 'cost' => 800, 'sale' => 1099, 'stock' => 6, 'barcode' => '622000100006'],
+        ['name' => 'ماوس لاسلكي', 'cost' => 45, 'sale' => 79, 'stock' => 50, 'barcode' => '622000100007'],
+        ['name' => 'لوحة مفاتيح', 'cost' => 80, 'sale' => 129, 'stock' => 40, 'barcode' => '622000100008'],
     ];
 
     public function run(): void
@@ -50,6 +50,11 @@ class InventorySeeder extends Seeder
                     'is_active' => true,
                 ]
             );
+
+            // (v1.5) تعبئة الباركود للمنتجات المزروعة قبل إضافة العمود.
+            if (empty($product->barcode)) {
+                $product->update(['barcode' => $data['barcode']]);
+            }
 
             if ($stock->currentStock($product->id, $main->id) === 0) {
                 $stock->move(

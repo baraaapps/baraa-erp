@@ -48,6 +48,7 @@
             @if(Route::has('sales.customers'))<a href="{{ route('sales.customers') }}" class="nav-link {{ request()->routeIs('sales.*') ? 'active' : '' }}">👥 العملاء</a>@endif
             @if(Route::has('sales.quotations'))<a href="{{ route('sales.quotations') }}" class="nav-link">📝 عروض الأسعار</a>@endif
             @if(Route::has('sales.invoices'))<a href="{{ route('sales.invoices') }}" class="nav-link">🧾 الفواتير</a>@endif
+            @if(Route::has('pos.index'))<a href="{{ route('pos.index') }}" class="nav-link {{ request()->routeIs('pos.*') ? 'active' : '' }}">🛒 نقاط البيع</a>@endif
             @if(Route::has('sales.returns'))<a href="{{ route('sales.returns') }}" class="nav-link {{ request()->routeIs('sales.returns*') ? 'active' : '' }}">↩️ المرتجعات والإشعارات الدائنة</a>@endif
             @endif
             @if($me?->hasPermission('purchases.view'))

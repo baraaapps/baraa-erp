@@ -11,6 +11,7 @@ class Product extends Model
     use Auditable;
     protected $fillable = [
         'sku',
+        'barcode',
         'name',
         'description',
         'category',

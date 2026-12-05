@@ -22,6 +22,7 @@ class Invoice extends Model
         'paid_amount',
         'returned_amount',
         'status',
+        'source',
         'zatca_qr',
         'notes',
     ];
@@ -101,5 +102,16 @@ class Invoice extends Model
             'partial' => 'مرتجعة جزئياً',
             'full' => 'مرتجعة بالكامل',
         ][$this->returnStatus()] ?? $this->returnStatus();
+    }
+
+    /** هل هذه فاتورة نقاط بيع؟ */
+    public function isPos(): bool
+    {
+        return $this->source === 'pos';
+    }
+
+    public function sourceLabel(): string
+    {
+        return $this->isPos() ? 'نقاط بيع' : 'فاتورة عادية';
     }
 }

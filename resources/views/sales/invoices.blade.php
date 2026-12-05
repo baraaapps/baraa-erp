@@ -12,6 +12,12 @@
         <a href="{{ route('sales.invoices.create') }}" class="btn btn-primary">+ فاتورة جديدة</a>
     </div>
 
+    <div class="report-actions no-print" style="margin-bottom:14px">
+        <a href="{{ route('sales.invoices') }}" class="btn btn-sm {{ $source === null ? 'btn-primary' : 'btn-outline' }}">كل الفواتير</a>
+        <a href="{{ route('sales.invoices', ['source' => 'pos']) }}" class="btn btn-sm {{ $source === 'pos' ? 'btn-primary' : 'btn-outline' }}">🛒 نقاط البيع فقط</a>
+        <a href="{{ route('sales.invoices', ['source' => 'regular']) }}" class="btn btn-sm {{ $source === 'regular' ? 'btn-primary' : 'btn-outline' }}">فواتير عادية فقط</a>
+    </div>
+
     @if($invoices->isEmpty())
         <p class="empty">لا توجد فواتير بعد.</p>
     @else
@@ -33,7 +39,9 @@
                 <tbody>
                     @foreach($invoices as $invoice)
                         <tr>
-                            <td class="num strong">{{ $invoice->number }}</td>
+                            <td class="num strong">{{ $invoice->number }}
+                                @if($invoice->isPos())<span class="badge badge-turq">نقاط بيع</span>@endif
+                            </td>
                             <td>{{ $invoice->customer->name ?? '—' }}</td>
                             <td class="num">{{ $invoice->date->format('Y-m-d') }}</td>
                             <td class="num">{{ $invoice->due_date?->format('Y-m-d') ?? '—' }}</td>

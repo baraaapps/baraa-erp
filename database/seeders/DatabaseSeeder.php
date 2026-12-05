@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             AccountingSeeder::class,
             InventorySeeder::class,
             SalesSeeder::class,
+            PosSeeder::class,
             PurchasesSeeder::class,
             ReturnsSeeder::class,
             HrSeeder::class,

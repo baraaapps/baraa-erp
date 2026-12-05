@@ -210,8 +210,9 @@ class InvoiceService
             throw new InvalidArgumentException('مبلغ الدفعة يتجاوز المتبقي على الفاتورة ('.$invoice->remaining().' ر.س).');
         }
 
-        // نقدي/مدى → الصندوق 1010، بنكي/تحويل → البنك 1020
-        $debitAccount = in_array($method, ['bank', 'transfer'], true) ? '1020' : '1010';
+        // نقدي → الصندوق 1010؛ بنكي/تحويل/مدى (بطاقة) → البنك 1020.
+        // (تصحيح v1.5: مدى دفعة بطاقة تُسوَّى في البنك لا في الصندوق.)
+        $debitAccount = in_array($method, ['bank', 'transfer', 'mada'], true) ? '1020' : '1010';
 
         return DB::transaction(function () use ($invoice, $amount, $method, $reference, $debitAccount) {
             app(JournalService::class)->post(
