@@ -19,6 +19,7 @@ class RolesPermissionsSeeder extends Seeder
         $permissions = [
             // name => [label, module]
             'accounting.view' => ['عرض المحاسبة', 'accounting'],
+            'accounting.manage' => ['إدارة المحاسبة (أصول ثابتة وإهلاك)', 'accounting'],
             'inventory.view' => ['عرض المخزون', 'inventory'],
             'inventory.manage' => ['إدارة المخزون (إضافة/تعديل)', 'inventory'],
             'sales.view' => ['عرض المبيعات', 'sales'],
@@ -45,7 +46,7 @@ class RolesPermissionsSeeder extends Seeder
             'accountant' => [
                 'label' => 'محاسب',
                 'permissions' => [
-                    'accounting.view', 'sales.view', 'purchases.view',
+                    'accounting.view', 'accounting.manage', 'sales.view', 'purchases.view',
                     'hr.view', 'zatca.view', 'audit.view',
                 ],
             ],

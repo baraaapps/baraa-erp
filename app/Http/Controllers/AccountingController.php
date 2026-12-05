@@ -139,9 +139,16 @@ class AccountingController extends Controller
         $totalAssets = $assets['total'];
         $totalLiabilitiesEquity = round($liabilities['total'] + $equity['total'] + $netIncome, 2);
 
+        // صافي الأصول الثابتة = أرصدة حسابات 105x (التكلفة) + مجمع الإهلاك 1059 (رصيد دائن).
+        $netFixedAssets = round(
+            Account::where('code', 'like', '105%')->get()->sum(fn (Account $a) => $a->balance()),
+            2
+        );
+
         return view('accounting.balance_sheet', [
             'assets' => $assets['rows'],
             'totalAssets' => $totalAssets,
+            'netFixedAssets' => $netFixedAssets,
             'liabilities' => $liabilities['rows'],
             'totalLiabilities' => $liabilities['total'],
             'equity' => $equity['rows'],
@@ -169,6 +176,11 @@ class AccountingController extends Controller
         foreach ($assets['rows'] as $row) {
             $rows[] = ['أصول', $row['code'], $row['name'], number_format($row['balance'], 2, '.', '')];
         }
+        $netFixedAssets = round(
+            Account::where('code', 'like', '105%')->get()->sum(fn (Account $a) => $a->balance()),
+            2
+        );
+        $rows[] = ['أصول', '', 'صافي الأصول الثابتة (التكلفة − مجمع الإهلاك)', number_format($netFixedAssets, 2, '.', '')];
         $rows[] = ['أصول', '', 'إجمالي الأصول', number_format($assets['total'], 2, '.', '')];
         foreach ($liabilities['rows'] as $row) {
             $rows[] = ['التزامات', $row['code'], $row['name'], number_format($row['balance'], 2, '.', '')];

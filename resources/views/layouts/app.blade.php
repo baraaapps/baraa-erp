@@ -26,6 +26,7 @@
             @if(Route::has('accounting.trial-balance'))<a href="{{ route('accounting.trial-balance') }}" class="nav-link">⚖️ ميزان المراجعة</a>@endif
             @if(Route::has('accounting.profit-loss'))<a href="{{ route('accounting.profit-loss') }}" class="nav-link">📈 قائمة الدخل</a>@endif
             @if(Route::has('accounting.balance-sheet'))<a href="{{ route('accounting.balance-sheet') }}" class="nav-link">🏦 الميزانية العمومية</a>@endif
+            @if(Route::has('assets.index'))<a href="{{ route('assets.index') }}" class="nav-link {{ request()->routeIs('assets.*') ? 'active' : '' }}">🏢 الأصول الثابتة والإهلاك</a>@endif
             @endif
             @if($me?->hasPermission('accounting.view'))
             <div class="nav-group">التقارير</div>

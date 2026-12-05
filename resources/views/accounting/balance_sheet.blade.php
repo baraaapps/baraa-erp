@@ -32,6 +32,11 @@
                     <th colspan="2">إجمالي الأصول</th>
                     <th class="num">{{ number_format($totalAssets, 2) }}</th>
                 </tr>
+                <tr>
+                    <td class="num">—</td>
+                    <td>صافي الأصول الثابتة (التكلفة − مجمع الإهلاك)</td>
+                    <td class="num">{{ number_format($netFixedAssets, 2) }}</td>
+                </tr>
             </tbody>
         </table>
     </div>

@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             PurchasesSeeder::class,
             ReturnsSeeder::class,
             HrSeeder::class,
+            AssetsSeeder::class,
         ] as $seeder) {
             if (class_exists($seeder)) {
                 $this->call($seeder);

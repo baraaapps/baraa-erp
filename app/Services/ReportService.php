@@ -43,7 +43,7 @@ class ReportService
     public static function sectionForCode(string $code): string
     {
         return match (true) {
-            $code === '1050' => 'investing',
+            str_starts_with($code, '105') => 'investing',
             in_array($code, ['3010', '3020'], true) => 'financing',
             default => 'operating',
         };

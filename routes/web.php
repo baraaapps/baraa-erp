@@ -7,7 +7,7 @@ Route::get('/', [DashboardController::class, 'index'])->name('dashboard')->middl
 
 // Module routes — each module owns its file; required only when it exists
 // so the app keeps booting while modules are still being built.
-foreach (['auth', 'accounting', 'inventory', 'sales', 'purchases', 'hr', 'zatca', 'audit', 'reports', 'returns'] as $module) {
+foreach (['auth', 'accounting', 'inventory', 'sales', 'purchases', 'hr', 'zatca', 'audit', 'reports', 'returns', 'assets'] as $module) {
     $file = __DIR__.'/'.$module.'.php';
     if (file_exists($file)) {
         require $file;
