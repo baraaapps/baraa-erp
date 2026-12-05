@@ -140,7 +140,7 @@ class PurchasesController extends Controller
 
     public function billsShow(SupplierBill $bill)
     {
-        $bill->load(['supplier', 'lines', 'payments', 'purchaseOrder']);
+        $bill->load(['supplier', 'lines', 'payments', 'purchaseOrder', 'returns.lines']);
 
         return view('purchases.bill_show', compact('bill'));
     }

@@ -6,6 +6,9 @@
 <div class="grid-kpi">
     <div class="kpi"><div class="kpi-label">إجمالي الفاتورة</div><div class="kpi-value num">{{ number_format($bill->total, 2) }} <small>ر.س</small></div></div>
     <div class="kpi green"><div class="kpi-label">المدفوع</div><div class="kpi-value num">{{ number_format($bill->paid_amount, 2) }} <small>ر.س</small></div></div>
+    @if($bill->returned_amount > 0)
+    <div class="kpi amber"><div class="kpi-label">المرتجع (إشعارات مدينة)</div><div class="kpi-value num">{{ number_format($bill->returned_amount, 2) }} <small>ر.س</small></div></div>
+    @endif
     <div class="kpi amber"><div class="kpi-label">المتبقي</div><div class="kpi-value num">{{ number_format($bill->remaining(), 2) }} <small>ر.س</small></div></div>
 </div>
 
@@ -37,6 +40,9 @@
        &nbsp;|&nbsp; <strong>الحالة:</strong>
         @php $badge = ['draft' => 'badge-gray', 'issued' => 'badge-blue', 'partially_paid' => 'badge-amber', 'paid' => 'badge-green'][$bill->status] ?? 'badge-gray'; @endphp
         <span class="badge {{ $badge }}">{{ $bill->statusLabel() }}</span>
+        @if($bill->returnStatus() !== 'none')
+            <span class="badge {{ $bill->returnStatus() === 'full' ? 'badge-red' : 'badge-amber' }}">{{ $bill->returnStatusLabel() }} ({{ number_format($bill->returned_amount, 2) }} ر.س)</span>
+        @endif
     </p>
     @if($bill->notes)
         <p><strong>ملاحظات:</strong> {{ $bill->notes }}</p>
@@ -77,6 +83,9 @@
         @if(in_array($bill->status, ['issued', 'partially_paid']))
             <a href="{{ route('purchases.bills.payments.create', $bill->id) }}" class="btn btn-navy">تسجيل سداد</a>
         @endif
+        @if(in_array($bill->status, ['issued', 'partially_paid', 'paid']) && auth()->user()?->hasPermission('purchases.manage'))
+            <a href="{{ route('purchases.returns.create', ['supplier_bill_id' => $bill->id]) }}" class="btn">↩️ إنشاء مرتجع</a>
+        @endif
     </div>
 
     @if($bill->payments->isNotEmpty())
@@ -93,6 +102,29 @@
                         <td class="num">{{ number_format($payment->amount, 2) }} ر.س</td>
                         <td>{{ $payment->methodLabel() }}</td>
                         <td>{{ $payment->reference ?? '—' }}</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
+    @if($bill->returns->isNotEmpty())
+        <h3 style="margin-top: 1.5rem;">المرتجعات (الإشعارات المدينة)</h3>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>الإشعار المدين</th><th>التاريخ</th><th>الصافي</th><th>الضريبة</th><th>الإجمالي</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach($bill->returns as $ret)
+                    <tr>
+                        <td><a href="{{ route('purchases.returns.show', $ret) }}">{{ $ret->number }}</a></td>
+                        <td class="num">{{ $ret->date->format('Y-m-d') }}</td>
+                        <td class="num">{{ number_format($ret->subtotal, 2) }} ر.س</td>
+                        <td class="num">{{ number_format($ret->vat_amount, 2) }} ر.س</td>
+                        <td class="num">{{ number_format($ret->total, 2) }} ر.س</td>
+                        <td><a href="{{ route('purchases.returns.show', $ret) }}" class="btn btn-sm">عرض الإشعار</a></td>
                     </tr>
                 @endforeach
                 </tbody>

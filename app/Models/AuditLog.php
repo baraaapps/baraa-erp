@@ -36,6 +36,8 @@ class AuditLog extends Model
         Product::class => 'منتج',
         Employee::class => 'موظف',
         Payroll::class => 'راتب',
+        SalesReturn::class => 'مرتجع مبيعات (إشعار دائن)',
+        PurchaseReturn::class => 'مرتجع مشتريات (إشعار مدين)',
     ];
 
     public function user(): BelongsTo

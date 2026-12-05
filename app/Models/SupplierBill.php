@@ -25,6 +25,7 @@ class SupplierBill extends Model
         'vat_amount',
         'total',
         'paid_amount',
+        'returned_amount',
         'status',
         'notes',
     ];
@@ -36,6 +37,7 @@ class SupplierBill extends Model
         'vat_amount' => 'decimal:2',
         'total' => 'decimal:2',
         'paid_amount' => 'decimal:2',
+        'returned_amount' => 'decimal:2',
     ];
 
     public function supplier(): BelongsTo
@@ -58,9 +60,48 @@ class SupplierBill extends Model
         return $this->hasMany(SupplierPayment::class);
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(PurchaseReturn::class);
+    }
+
+    /** المتبقي = الإجمالي − المدفوع − المرتجع (v1.3). */
     public function remaining(): float
     {
-        return round((float) $this->total - (float) $this->paid_amount, 2);
+        return round((float) $this->total - (float) $this->paid_amount - (float) $this->returned_amount, 2);
+    }
+
+    /** الكمية المرتجعة من سطر فاتورة مورد معيّن. */
+    public function returnedQuantityForLine(int $billLineId): int
+    {
+        return (int) PurchaseReturnLine::where('bill_line_id', $billLineId)
+            ->whereIn('purchase_return_id', $this->returns()->pluck('id'))
+            ->sum('quantity');
+    }
+
+    /** الكمية المتبقية القابلة للإرجاع من سطر فاتورة مورد معيّن. */
+    public function returnableQuantityForLine(BillLine $line): int
+    {
+        return max(0, (int) $line->quantity - $this->returnedQuantityForLine((int) $line->id));
+    }
+
+    /** حالة الإرجاع: none | partial | full. */
+    public function returnStatus(): string
+    {
+        if ((float) $this->returned_amount <= 0) {
+            return 'none';
+        }
+
+        return (float) $this->returned_amount >= (float) $this->total ? 'full' : 'partial';
+    }
+
+    public function returnStatusLabel(): string
+    {
+        return [
+            'none' => 'بدون مرتجعات',
+            'partial' => 'مرتجعة جزئياً',
+            'full' => 'مرتجعة بالكامل',
+        ][$this->returnStatus()] ?? $this->returnStatus();
     }
 
     public function statusLabel(): string

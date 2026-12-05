@@ -200,7 +200,7 @@ class SalesController extends Controller
 
     public function invoicesShow(Invoice $invoice)
     {
-        $invoice->load(['customer', 'quotation', 'lines.product', 'payments']);
+        $invoice->load(['customer', 'quotation', 'lines.product', 'payments', 'returns.lines']);
 
         // رمز QR من ZATCA إن وُجدت الخدمة والفاتورة مصدرة
         $qrSvg = '';

@@ -20,6 +20,7 @@ class Invoice extends Model
         'vat_amount',
         'total',
         'paid_amount',
+        'returned_amount',
         'status',
         'zatca_qr',
         'notes',
@@ -32,6 +33,7 @@ class Invoice extends Model
         'vat_amount' => 'decimal:2',
         'total' => 'decimal:2',
         'paid_amount' => 'decimal:2',
+        'returned_amount' => 'decimal:2',
     ];
 
     public function customer(): BelongsTo
@@ -54,11 +56,50 @@ class Invoice extends Model
         return $this->hasMany(InvoicePayment::class);
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(SalesReturn::class);
+    }
+
     /**
-     * المتبقي على الفاتورة = الإجمالي − المدفوع.
+     * المتبقي على الفاتورة = الإجمالي − المدفوع − المرتجع.
+     * (v1.3: المرتجعات تُخفّض المتبقي ورصيد العميل وأعمار الذمم.)
      */
     public function remaining(): float
     {
-        return round((float) $this->total - (float) $this->paid_amount, 2);
+        return round((float) $this->total - (float) $this->paid_amount - (float) $this->returned_amount, 2);
+    }
+
+    /** الكمية المرتجعة من سطر فاتورة معيّن (مجموع كل المرتجعات). */
+    public function returnedQuantityForLine(int $invoiceLineId): int
+    {
+        return (int) SalesReturnLine::where('invoice_line_id', $invoiceLineId)
+            ->whereIn('sales_return_id', $this->returns()->pluck('id'))
+            ->sum('quantity');
+    }
+
+    /** الكمية المتبقية القابلة للإرجاع من سطر فاتورة معيّن. */
+    public function returnableQuantityForLine(InvoiceLine $line): int
+    {
+        return max(0, (int) $line->quantity - $this->returnedQuantityForLine((int) $line->id));
+    }
+
+    /** حالة الإرجاع: none | partial | full. */
+    public function returnStatus(): string
+    {
+        if ((float) $this->returned_amount <= 0) {
+            return 'none';
+        }
+
+        return (float) $this->returned_amount >= (float) $this->total ? 'full' : 'partial';
+    }
+
+    public function returnStatusLabel(): string
+    {
+        return [
+            'none' => 'بدون مرتجعات',
+            'partial' => 'مرتجعة جزئياً',
+            'full' => 'مرتجعة بالكامل',
+        ][$this->returnStatus()] ?? $this->returnStatus();
     }
 }

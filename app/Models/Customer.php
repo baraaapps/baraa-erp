@@ -31,7 +31,8 @@ class Customer extends Model
     }
 
     /**
-     * رصيد العميل = مجموع الفواتير الصادرة (غير المسودات) − مجموع المدفوع.
+     * رصيد العميل = مجموع الفواتير الصادرة (غير المسودات) − مجموع المدفوع − مجموع المرتجعات.
+     * (v1.3: المرتجعات تُخفّض الرصيد.)
      */
     public function balance(): float
     {
@@ -40,7 +41,8 @@ class Customer extends Model
 
         $total = (float) $issued->sum('total');
         $paid = (float) $issued->sum('paid_amount');
+        $returned = (float) $issued->sum('returned_amount');
 
-        return round($total - $paid, 2);
+        return round($total - $paid - $returned, 2);
     }
 }

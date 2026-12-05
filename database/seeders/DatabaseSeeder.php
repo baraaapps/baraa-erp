@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             InventorySeeder::class,
             SalesSeeder::class,
             PurchasesSeeder::class,
+            ReturnsSeeder::class,
             HrSeeder::class,
         ] as $seeder) {
             if (class_exists($seeder)) {

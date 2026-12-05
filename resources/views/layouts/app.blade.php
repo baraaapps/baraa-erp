@@ -47,12 +47,14 @@
             @if(Route::has('sales.customers'))<a href="{{ route('sales.customers') }}" class="nav-link {{ request()->routeIs('sales.*') ? 'active' : '' }}">👥 العملاء</a>@endif
             @if(Route::has('sales.quotations'))<a href="{{ route('sales.quotations') }}" class="nav-link">📝 عروض الأسعار</a>@endif
             @if(Route::has('sales.invoices'))<a href="{{ route('sales.invoices') }}" class="nav-link">🧾 الفواتير</a>@endif
+            @if(Route::has('sales.returns'))<a href="{{ route('sales.returns') }}" class="nav-link {{ request()->routeIs('sales.returns*') ? 'active' : '' }}">↩️ المرتجعات والإشعارات الدائنة</a>@endif
             @endif
             @if($me?->hasPermission('purchases.view'))
             <div class="nav-group">المشتريات</div>
             @if(Route::has('purchases.suppliers'))<a href="{{ route('purchases.suppliers') }}" class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">🏭 الموردون</a>@endif
             @if(Route::has('purchases.orders'))<a href="{{ route('purchases.orders') }}" class="nav-link">🛒 أوامر الشراء</a>@endif
             @if(Route::has('purchases.bills'))<a href="{{ route('purchases.bills') }}" class="nav-link">🧾 فواتير الموردين</a>@endif
+            @if(Route::has('purchases.returns'))<a href="{{ route('purchases.returns') }}" class="nav-link {{ request()->routeIs('purchases.returns*') ? 'active' : '' }}">↩️ المرتجعات والإشعارات المدينة</a>@endif
             @endif
             @if($me?->hasPermission('hr.view'))
             <div class="nav-group">الموارد البشرية</div>

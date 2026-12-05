@@ -29,4 +29,20 @@ class Supplier extends Model
     {
         return $this->hasMany(SupplierBill::class);
     }
+
+    /**
+     * رصيد المورد (ما نستحقه له) = فواتيره الصادرة − المدفوع − المرتجع.
+     * (v1.3.)
+     */
+    public function balance(): float
+    {
+        $issued = $this->bills()
+            ->whereIn('status', ['issued', 'partially_paid', 'paid']);
+
+        $total = (float) $issued->sum('total');
+        $paid = (float) $issued->sum('paid_amount');
+        $returned = (float) $issued->sum('returned_amount');
+
+        return round($total - $paid - $returned, 2);
+    }
 }

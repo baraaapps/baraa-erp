@@ -15,6 +15,9 @@
             </p>
         </div>
         <span class="badge {{ \App\Http\Controllers\SalesController::invoiceStatusBadge($invoice->status) }}">{{ \App\Http\Controllers\SalesController::invoiceStatusLabel($invoice->status) }}</span>
+        @if($invoice->returnStatus() !== 'none')
+            <span class="badge {{ $invoice->returnStatus() === 'full' ? 'badge-red' : 'badge-amber' }}">{{ $invoice->returnStatusLabel() }} ({{ number_format($invoice->returned_amount, 2) }} ر.س)</span>
+        @endif
     </div>
 
     <div class="table-wrap">
@@ -46,6 +49,9 @@
                 <tr><td colspan="5">ضريبة القيمة المضافة (15%)</td><td class="num">{{ number_format($invoice->vat_amount, 2) }} ر.س</td></tr>
                 <tr><td colspan="5">الإجمالي</td><td class="num">{{ number_format($invoice->total, 2) }} ر.س</td></tr>
                 <tr><td colspan="5">المدفوع</td><td class="num">{{ number_format($invoice->paid_amount, 2) }} ر.س</td></tr>
+                @if($invoice->returned_amount > 0)
+                    <tr><td colspan="5">المرتجع (إشعارات دائنة)</td><td class="num">{{ number_format($invoice->returned_amount, 2) }} ر.س</td></tr>
+                @endif
                 <tr><td colspan="5">المتبقي</td><td class="num">{{ number_format($invoice->remaining(), 2) }} ر.س</td></tr>
             </tfoot>
         </table>
@@ -65,9 +71,37 @@
         @if(in_array($invoice->status, ['issued', 'partially_paid'], true) && $invoice->remaining() > 0)
             <a href="{{ route('sales.invoices.payments.create', $invoice) }}" class="btn btn-navy">تسجيل دفعة</a>
         @endif
+        @if(in_array($invoice->status, ['issued', 'partially_paid', 'paid', 'overdue'], true) && auth()->user()?->hasPermission('sales.manage'))
+            <a href="{{ route('sales.returns.create', ['invoice_id' => $invoice->id]) }}" class="btn">↩️ إنشاء مرتجع</a>
+        @endif
         <a href="{{ route('sales.invoices') }}" class="btn">عودة للفواتير</a>
     </div>
 </div>
+
+@if($invoice->returns->isNotEmpty())
+<div class="card">
+    <h2>المرتجعات (الإشعارات الدائنة)</h2>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th>الإشعار الدائن</th><th>التاريخ</th><th>الصافي</th><th>الضريبة</th><th>الإجمالي</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach($invoice->returns as $ret)
+                    <tr>
+                        <td><a href="{{ route('sales.returns.show', $ret) }}">{{ $ret->number }}</a></td>
+                        <td class="num">{{ $ret->date->format('Y-m-d') }}</td>
+                        <td class="num">{{ number_format($ret->subtotal, 2) }} ر.س</td>
+                        <td class="num">{{ number_format($ret->vat_amount, 2) }} ر.س</td>
+                        <td class="num">{{ number_format($ret->total, 2) }} ر.س</td>
+                        <td><a href="{{ route('sales.returns.show', $ret) }}" class="btn btn-sm">عرض الإشعار</a></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
 
 @if($invoice->payments->isNotEmpty())
 <div class="card">
