@@ -82,6 +82,7 @@
             <div class="nav-group">واجهة برمجة التطبيقات</div>
             @if(Route::has('api.tokens'))<a href="{{ route('api.tokens') }}" class="nav-link {{ request()->routeIs('api.tokens*') ? 'active' : '' }}">🔑 رموز API</a>@endif
             @if(Route::has('api.docs'))<a href="{{ route('api.docs') }}" class="nav-link {{ request()->routeIs('api.docs') ? 'active' : '' }}">📖 توثيق API</a>@endif
+            @if(Route::has('notifications.index'))<a href="{{ route('notifications.index') }}" class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}">🔔 الإشعارات @if(($bellUnread ?? 0) > 0)<span class="badge badge-red">{{ $bellUnread }}</span>@endif</a>@endif
         </nav>
         <div class="sidebar-foot">
             <span>{{ config('erp.company.name') }}</span>
@@ -94,6 +95,24 @@
             <div class="topbar-side">
                 <span class="topbar-date">{{ now()->format('Y-m-d') }}</span>
                 @auth
+                    @if(Route::has('notifications.index') && isset($bellUnread))
+                    <details class="bell">
+                        <summary class="bell-btn" title="الإشعارات">🔔
+                            @if($bellUnread > 0)<span class="bell-badge">{{ $bellUnread }}</span>@endif
+                        </summary>
+                        <div class="bell-drop">
+                            <div class="bell-drop-head"><strong>أحدث الإشعارات</strong><a href="{{ route('notifications.index') }}">عرض الكل ←</a></div>
+                            @forelse($bellLatest ?? [] as $bn)
+                                <a href="{{ route('notifications.go', $bn) }}" class="bell-item">
+                                    <span class="badge {{ $bn->severityBadge() }}">{{ $bn->severityLabel() }}</span>
+                                    <span><strong>{{ $bn->title }}</strong><small class="muted">{{ $bn->created_at->format('Y-m-d H:i') }}</small></span>
+                                </a>
+                            @empty
+                                <p class="muted bell-empty">لا توجد إشعارات غير مقروءة.</p>
+                            @endforelse
+                        </div>
+                    </details>
+                    @endif
                     <span class="user-chip">{{ auth()->user()->name }} <small>{{ auth()->user()->rolesLabel() }}</small></span>
                     <form method="POST" action="{{ route('logout') }}" style="display:inline">
                         @csrf

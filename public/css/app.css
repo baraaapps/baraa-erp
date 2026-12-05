@@ -226,3 +226,23 @@ select.form-control{appearance:auto}
 /* v1.9 — رموز API وتوثيقها */
 .api-code{direction:ltr; text-align:left; background:var(--surface-muted, #f1f5f9); border:1px solid var(--border); border-radius:8px; padding:12px 14px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; font-size:13px; line-height:1.6; margin:10px 0}
 .api-token-once{display:block; direction:ltr; text-align:left; font-size:15px; font-weight:700; word-break:break-all; background:#fff; border:1px dashed var(--turq); border-radius:8px; padding:10px 12px; margin-top:8px}
+
+/* v1.10 — الإشعارات */
+.bell{position:relative}
+.bell-btn{list-style:none; cursor:pointer; position:relative; display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:999px; background:#fff; border:1px solid var(--border); font-size:18px}
+.bell-btn::-webkit-details-marker{display:none}
+.bell-badge{position:absolute; top:-6px; inset-inline-start:-6px; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:var(--red); color:#fff; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center}
+.bell-drop{position:absolute; top:46px; inset-inline-end:0; width:340px; max-width:calc(100vw - 32px); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); z-index:50; padding:8px}
+.bell-drop-head{display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-bottom:1px solid var(--border); font-size:14px}
+.bell-item{display:flex; align-items:flex-start; gap:8px; padding:10px; border-radius:10px; color:var(--text); font-size:13.5px; line-height:1.5}
+.bell-item:hover{background:var(--bg); text-decoration:none}
+.bell-item strong{display:block}
+.bell-item small{display:block}
+.bell-empty{padding:14px 10px; text-align:center}
+.row-unread{background:var(--turq-soft)}
+@media (max-width:640px){
+  .bell-drop{width:300px}
+  .topbar{flex-wrap:wrap}
+  .topbar h1{font-size:20px}
+  .card-head{flex-wrap:wrap}
+}

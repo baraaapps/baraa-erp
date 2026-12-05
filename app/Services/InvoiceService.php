@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\InvoicePayment;
 use App\Models\Quotation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 /**
@@ -217,6 +218,17 @@ class InvoiceService
             $invoice->status = 'issued';
             $invoice->save();
         });
+
+        // (v1.10) بعد الإصدار وخصم المخزون: فحص المخزون المنخفض،
+        // فالبيع قد ينزل بمنتج إلى حد إعادة الطلب أو دونه. محمي بـ
+        // try/catch ومشروط بوجود الجدول حتى لا يكسر الإصدار أبدًا.
+        try {
+            if (class_exists(NotificationService::class) && Schema::hasTable('notifications')) {
+                app(NotificationService::class)->scanLowStock();
+            }
+        } catch (\Throwable) {
+            // التنبيه ثانوي — لا يمنع إصدار الفاتورة.
+        }
     }
 
     /**

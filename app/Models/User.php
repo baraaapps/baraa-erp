@@ -43,6 +43,17 @@ class User extends Authenticatable
         return $this->hasMany(ApiToken::class);
     }
 
+    /** إشعارات هذا المستخدم (v1.10) — كل مستخدم يرى إشعاراته فقط. */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    public function unreadNotificationsCount(): int
+    {
+        return $this->notifications()->whereNull('read_at')->count();
+    }
+
     /** هل يملك المستخدم هذا الدور؟ */
     public function hasRole(string $name): bool
     {

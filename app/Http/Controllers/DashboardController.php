@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\StockService;
+use App\Services\NotificationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -21,6 +22,18 @@ class DashboardController extends Controller
     public function index()
     {
         $now = Carbon::now();
+
+        // (v1.10) فحص التنبيهات عند فتح لوحة التحكم: يولّد إشعارات
+        // الأنواع الأربعة من البيانات الحقيقية (مع منع التكرار)،
+        // فيرى المستخدم تنبيهاته دون انتظار أمر artisan.
+        try {
+            if (Schema::hasTable('notifications') && class_exists(NotificationService::class)) {
+                app(NotificationService::class)->scanAll();
+            }
+        } catch (\Throwable) {
+            // التنبيه ثانوي — لا يمنع عرض لوحة التحكم.
+        }
+
         $monthStart = $now->copy()->startOfMonth()->format('Y-m-d');
         $monthEnd = $now->copy()->endOfMonth()->format('Y-m-d');
 
