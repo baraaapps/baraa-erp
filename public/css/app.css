@@ -136,3 +136,15 @@ select.form-control{appearance:auto}
 .pager{display:flex; align-items:center; gap:14px; justify-content:center; margin-top:16px}
 .pager .btn[disabled]{opacity:.45; cursor:default}
 @media (max-width:640px){ .auth-card{padding:24px 20px} .topbar-side{justify-content:flex-start} }
+
+/* ===== التقارير والطباعة (v1.2) ===== */
+.report-actions{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px}
+@media print{
+  .sidebar,.topbar,.footer,.no-print{display:none !important}
+  .shell{display:block}
+  .main{padding:0}
+  body{background:#fff}
+  .card{box-shadow:none; border:1px solid #CBD5E1; break-inside:avoid}
+  .table-wrap{overflow:visible}
+  .table th,.table td{padding:6px 8px}
+}

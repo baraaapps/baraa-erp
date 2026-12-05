@@ -12,6 +12,10 @@
             <span class="badge badge-red">غير متوازنة</span>
         @endif
     </div>
+    <div class="report-actions no-print">
+        <button type="button" class="btn btn-navy" onclick="window.print()">🖨️ طباعة التقرير</button>
+        <a href="{{ route('reports.balance-sheet.csv') }}" class="btn btn-outline">⬇️ تنزيل CSV (Excel)</a>
+    </div>
 
     <h3>الأصول</h3>
     <div class="table-wrap">

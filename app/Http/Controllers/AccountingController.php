@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Account;
 use App\Models\JournalEntry;
 use App\Services\JournalService;
+use App\Services\ReportService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Response;
 
 class AccountingController extends Controller
 {
@@ -53,6 +55,30 @@ class AccountingController extends Controller
         ]);
     }
 
+    /** تصدير ميزان المراجعة CSV (UTF-8 BOM ليعمل مع Excel بالعربية). */
+    public function trialBalanceCsv(): Response
+    {
+        $trial = $this->journals->trialBalance();
+
+        $rows = [];
+        foreach ($trial['rows'] as $row) {
+            $rows[] = [
+                $row['code'],
+                $row['name'],
+                Account::TYPES[$row['type']] ?? $row['type'],
+                number_format($row['debit'], 2, '.', ''),
+                number_format($row['credit'], 2, '.', ''),
+            ];
+        }
+        $rows[] = ['', '', 'الإجمالي', number_format($trial['total_debit'], 2, '.', ''), number_format($trial['total_credit'], 2, '.', '')];
+
+        return response(
+            ReportService::toCsv(['الكود', 'اسم الحساب', 'النوع', 'مدين (ر.س)', 'دائن (ر.س)'], $rows),
+            200,
+            ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="trial-balance.csv"']
+        );
+    }
+
     public function profitLoss(): View
     {
         $year = now()->year;
@@ -68,6 +94,32 @@ class AccountingController extends Controller
             'totalExpenses' => $expenses['total'],
             'netIncome' => round($revenue['total'] - $expenses['total'], 2),
         ]);
+    }
+
+    /** تصدير قائمة الدخل CSV (سنة حالية). */
+    public function profitLossCsv(): Response
+    {
+        $year = now()->year;
+        $revenue = $this->sumByType('revenue', $year);
+        $expenses = $this->sumByType('expense', $year);
+        $netIncome = round($revenue['total'] - $expenses['total'], 2);
+
+        $rows = [];
+        foreach ($revenue['rows'] as $row) {
+            $rows[] = ['إيرادات', $row['code'], $row['name'], number_format($row['balance'], 2, '.', '')];
+        }
+        $rows[] = ['إيرادات', '', 'إجمالي الإيرادات', number_format($revenue['total'], 2, '.', '')];
+        foreach ($expenses['rows'] as $row) {
+            $rows[] = ['مصروفات', $row['code'], $row['name'], number_format($row['balance'], 2, '.', '')];
+        }
+        $rows[] = ['مصروفات', '', 'إجمالي المصروفات', number_format($expenses['total'], 2, '.', '')];
+        $rows[] = ['', '', 'صافي الدخل', number_format($netIncome, 2, '.', '')];
+
+        return response(
+            ReportService::toCsv(['البند', 'الكود', 'الحساب', "المبلغ (ر.س) — سنة {$year}"], $rows),
+            200,
+            ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"profit-loss-{$year}.csv\""]
+        );
     }
 
     public function balanceSheet(): View
@@ -98,6 +150,41 @@ class AccountingController extends Controller
             'totalLiabilitiesEquity' => $totalLiabilitiesEquity,
             'balanced' => $totalAssets === $totalLiabilitiesEquity,
         ]);
+    }
+
+    /** تصدير الميزانية العمومية CSV. */
+    public function balanceSheetCsv(): Response
+    {
+        $assets = $this->sumByType('asset');
+        $liabilities = $this->sumByType('liability');
+        $equity = $this->sumByType('equity');
+        $year = now()->year;
+        $netIncome = round(
+            $this->sumByType('revenue', $year)['total'] - $this->sumByType('expense', $year)['total'],
+            2
+        );
+        $totalLiabilitiesEquity = round($liabilities['total'] + $equity['total'] + $netIncome, 2);
+
+        $rows = [];
+        foreach ($assets['rows'] as $row) {
+            $rows[] = ['أصول', $row['code'], $row['name'], number_format($row['balance'], 2, '.', '')];
+        }
+        $rows[] = ['أصول', '', 'إجمالي الأصول', number_format($assets['total'], 2, '.', '')];
+        foreach ($liabilities['rows'] as $row) {
+            $rows[] = ['التزامات', $row['code'], $row['name'], number_format($row['balance'], 2, '.', '')];
+        }
+        $rows[] = ['التزامات', '', 'إجمالي الالتزامات', number_format($liabilities['total'], 2, '.', '')];
+        foreach ($equity['rows'] as $row) {
+            $rows[] = ['حقوق ملكية', $row['code'], $row['name'], number_format($row['balance'], 2, '.', '')];
+        }
+        $rows[] = ['حقوق ملكية', '', 'صافي دخل السنة الحالية', number_format($netIncome, 2, '.', '')];
+        $rows[] = ['', '', 'إجمالي الالتزامات وحقوق الملكية', number_format($totalLiabilitiesEquity, 2, '.', '')];
+
+        return response(
+            ReportService::toCsv(['البند', 'الكود', 'الحساب', 'المبلغ (ر.س)'], $rows),
+            200,
+            ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="balance-sheet.csv"']
+        );
     }
 
     /**

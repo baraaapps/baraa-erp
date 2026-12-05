@@ -20,6 +20,7 @@
 | 🔳 **الفوترة الإلكترونية ZATCA** | توليد بيانات TLV (Base64) ورمز QR (SVG) للفاتورة المبسطة وفق متطلبات هيئة الزكاة والضريبة والجمارك |
 | 👤 **المستخدمون والصلاحيات** | أدوار وصلاحيات في قاعدة البيانات (مدير/محاسب/أمين مستودع/مندوب مبيعات)، حماية كل مسارات الوحدات، وصفحة 403 عربية |
 | 🕵️ **سجل التدقيق** | تدوين تلقائي لكل إنشاء/تعديل/حذف على الفواتير والقيود والمنتجات والموظفين والرواتب، مع صفحة قابلة للتصفية |
+| 📊 **التقارير (v1.2)** | قائمة تدفقات نقدية (تشغيلي/استثماري/تمويلي) مطابقة مع رصيد الصندوق والبنك، وأعمار ذمم العملاء والموردين (غير مستحق، 1–30، 31–60، 61–90، +90 يومًا)، وتصدير CSV (BOM عربي لـ Excel) وطباعة لكل التقارير |
 
 **القواعد المحاسبية المطبقة:** ضريبة القيمة المضافة 15% على كل الفواتير، العملة ريال سعودي، كل المبالغ `decimal(15,2)`، وكل قيد محاسبي متوازن (مجموع المدين = مجموع الدائن) — النظام يرفض القيد غير المتوازن.
 
@@ -39,6 +40,14 @@
 | مندوب مبيعات | sales@baraaapps.com | sales123 |
 
 > ⚠️ كلمات مرور تجريبية — **غيّرها قبل الاستخدام في الإنتاج** (وأضف مستخدمين حقيقيين واحذف الحسابات التجريبية).
+
+## 🆕 ما الجديد في v1.2 — تقارير أعمق
+
+- **قائمة التدفقات النقدية** (`/reports/cash-flow`): تشغيلي/استثماري/تمويلي، مشتقة من القيود اليومية على حسابي الصندوق (1010) والبنك (1020) — كل سطر نقدي يُوزَّع على الأقسام حسب الحساب المقابل في القيد نفسه؛ باختيار الشهر أو نطاق تاريخي، مع رصيد أول/آخر الفترة وشارة مطابقة مع رصيد النقدية الفعلي.
+- **أعمار الذمم المدينة** (`/reports/receivables-aging`): أرصدة العملاء المفتوحة موزعة على فئات (غير مستحق، 1–30، 31–60، 61–90، أكثر من 90 يومًا) حسب تاريخ الاستحقاق، لكل عميل وللإجمالي، مع جدول تفاصيل الفواتير المفتوحة.
+- **أعمار الذمم الدائنة** (`/reports/payables-aging`): نفس المنطق على فواتير الموردين.
+- **تصدير وطباعة**: كل التقارير الخمسة (ميزان المراجعة، قائمة الدخل، الميزانية العمومية، التدفقات النقدية، أعمار الذمم) لها زر طباعة (CSS خاص بالطباعة يخفي القائمة الجانبية والأزرار) وتنزيل CSV بترميز UTF-8 BOM حتى تفتح العربية سليمة في Excel — بدون أي حزمة خارجية.
+- **قسم «التقارير»** جديد في القائمة الجانبية يربط كل التقارير؛ كل مسارات التقارير تحت صلاحية `accounting.view` (محاسب/مدير) دون صلاحية جديدة.
 
 ## 🖥️ لوحة التحكم
 
@@ -87,25 +96,25 @@ DB_PASSWORD=...
 php vendor/bin/phpunit
 ```
 
-95 اختبارًا (400 تأكيدًا) — تشمل: توازن القيود اليومية، حسابات الضريبة والتقريب، رياضيات المخزون (ومنع السحب تحت الصفر)، إجماليات الفواتير، دورة المبيعات الكاملة (إصدار → قيد → خصم مخزون → QR)، دورة المشتريات، حسابات الرواتب والتأمينات، وتشفير TLV وفكّه، **ومصفوفة صلاحيات الأدوار (كل دور يصل لمساراته فقط)، وكتابة سجل التدقيق عند الإنشاء/التعديل/الحذف، وتسجيل الدخول بالحسابات التجريبية**.
+109 اختبارًا (486 تأكيدًا) — تشمل: توازن القيود اليومية، حسابات الضريبة والتقريب، رياضيات المخزون (ومنع السحب تحت الصفر)، إجماليات الفواتير، دورة المبيعات الكاملة (إصدار → قيد → خصم مخزون → QR)، دورة المشتريات، حسابات الرواتب والتأمينات، وتشفير TLV وفكّه، **ومصفوفة صلاحيات الأدوار (كل دور يصل لمساراته فقط)، وكتابة سجل التدقيق عند الإنشاء/التعديل/الحذف، وتسجيل الدخول بالحسابات التجريبية، ومطابقة التدفقات النقدية مع رصيد النقدية، وتصنيف أعمار الذمم في الفئات الصحيحة، ومحتوى ملفات CSV المصدَّرة**.
 
 ## 📁 بنية المشروع
 
 ```
 app/
-  Http/Controllers/   # Dashboard, Accounting, Inventory, Sales, Purchases, HR, Zatca, Auth, Audit
+  Http/Controllers/   # Dashboard, Accounting, Inventory, Sales, Purchases, HR, Zatca, Auth, Audit, Reports
   Http/Middleware/    # EnsurePermission (صلاحية `permission:<name>` على المسارات)
   Models/             # Account, JournalEntry, Product, StockMovement, Customer,
                       #   Quotation, Invoice, Supplier, PurchaseOrder, SupplierBill,
                       #   Department, Employee, Attendance, Leave, Payroll,
                       #   User, Role, Permission, AuditLog (+ Trait ‏Auditable)
   Services/           # JournalService, VatService, StockService, InvoiceService,
-                      #   PurchaseService, PayrollService, ZatcaService
+                      #   PurchaseService, PayrollService, ZatcaService, ReportService
 database/
   migrations/         # بادئات زمنية لكل وحدة (1000 محاسبة … 1500 فوترة، 1600 أدوار وتدقيق)
   seeders/            # بيانات تجريبية سعودية واقعية لكل وحدة (+ RolesPermissionsSeeder)
-resources/views/      # واجهات Blade عربية RTL (تصميم مخصص، بدون CDN) (+ auth/login, audit/index, errors/403)
-routes/               # ملف مستقل لكل وحدة (accounting, inventory, sales, purchases, hr, zatca, auth, audit)
+resources/views/      # واجهات Blade عربية RTL (تصميم مخصص، بدون CDN) (+ auth/login, audit/index, errors/403, reports/cash_flow, reports/receivables_aging, reports/payables_aging)
+routes/               # ملف مستقل لكل وحدة (accounting, inventory, sales, purchases, hr, zatca, auth, audit, reports)
 config/erp.php        # بيانات الشركة التجريبية ونسبة الضريبة والعملة
 ```
 
@@ -113,6 +122,7 @@ config/erp.php        # بيانات الشركة التجريبية ونسبة 
 
 - **صرف الرواتب:** قيد الصرف هو مدين 5020 (الإجمالي + حصة صاحب العمل من التأمينات) / دائن 1010 (الصافي) / دائن 2030 (حصتا الموظف وصاحب العمل) — لأن حصة صاحب العمل مصروف إضافي، والقيد بدونها لا يتوازن.
 - **الأدوار والصلاحيات:** لا حزم خارجية — جداول `roles` و`permissions` و`permission_role` و`role_user`، و`User::hasPermission()` (المدير يملك كل شيء). مصفوفة الأدوار: مدير (الكل)؛ محاسب (عرض المحاسبة/المبيعات/المشتريات/الموارد البشرية/ZATCA + سجل التدقيق)؛ أمين مستودع (عرض وإدارة المخزون فقط)؛ مندوب مبيعات (عرض وإدارة المبيعات + عرض المخزون وZATCA). مسارات الإضافة/التعديل محمية بصلاحيات `*.manage` المنفصلة عن صلاحيات العرض `*.view`.
+- **التقارير (v1.2):** قائمة التدفقات النقدية تُشتق من القيود على 1010/1020 فقط؛ تصنيف الحساب المقابل: 1050 → استثماري، 3010/3020 → تمويلي، وكل ما عداه → تشغيلي. التوزيع تناسبي مع مبالغ الحسابات غير النقدية في القيد نفسه. أعمار الذمم تُحسب من `remaining()` للفواتير/فواتير الموردين الصادرة غير المسددة بالكامل؛ بدون تاريخ استحقاق يُستخدم تاريخ المستند. CSV يُبنى بـ `fputcsv` مع BOM يدويًا (`\xEF\xBB\xBF`) — لا حزمة خارجية. ملاحظة تقنية: خادم التطوير المدمج في PHP (`php -S` بدون سكربت توجيه) يعيد 404 للروابط المنتهية بـ `.csv` قبل وصولها إلى Laravel؛ للتحقق الحي استُخدم سكربت توجيه صغير في `/tmp` يحوّل كل ما ليس ملفًا ثابتًا إلى `public/index.php` (ليس جزءًا من المشروع).
 - **رمز QR:** يُولَّد بصيغة SVG عبر `simplesoftwareio/simple-qrcode`؛ إن لم تتوفر إضافة `libxml`/`dom` في PHP يعرض النظام نص TLV (Base64) بدلًا منه.
 - **بدون أي API خارجي:** كل شيء يعمل بكود النظام وقاعدة بياناته فقط.
 
@@ -133,6 +143,7 @@ MIT — استخدمه وعدّله وشاركه بحرية، مع الإبقا�
 - **HR:** employees, departments, attendance, leaves, payroll with GOSI (Saudi 10% employee / 12% employer; non-Saudi 0% / 2%).
 - **ZATCA e-invoicing:** TLV (Base64) + QR (SVG) generation for simplified invoices, per ZATCA rules.
 - **Users, roles & audit (v1.1):** session login, 4 roles / 12 DB permissions guarding every module route (Arabic 403 page), automatic audit log for invoices, journal entries, products, employees and payrolls, with a filterable `/audit-logs` page.
+- **Deeper reports (v1.2):** cash flow statement (operating/investing/financing) derived from journal entries on cash/bank accounts and reconciled to their balances, AR & AP aging (current, 1–30, 31–60, 61–90, 90+ days), and CSV export (UTF-8 BOM for Excel Arabic) + print view for all five main reports.
 - **Rules:** 15% VAT, SAR currency, every journal balanced (debit = credit) or rejected, zero external APIs.
 
 ### Quick start
@@ -152,7 +163,7 @@ Open http://localhost:8000 — you'll be redirected to the login page; sign in w
 ### Tests
 
 ```bash
-php vendor/bin/phpunit   # 95 tests, 400 assertions
+php vendor/bin/phpunit   # 109 tests, 486 assertions
 ```
 
 ### License

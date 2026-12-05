@@ -27,6 +27,15 @@
             @if(Route::has('accounting.profit-loss'))<a href="{{ route('accounting.profit-loss') }}" class="nav-link">📈 قائمة الدخل</a>@endif
             @if(Route::has('accounting.balance-sheet'))<a href="{{ route('accounting.balance-sheet') }}" class="nav-link">🏦 الميزانية العمومية</a>@endif
             @endif
+            @if($me?->hasPermission('accounting.view'))
+            <div class="nav-group">التقارير</div>
+            @if(Route::has('reports.cash-flow'))<a href="{{ route('reports.cash-flow') }}" class="nav-link {{ request()->routeIs('reports.cash-flow*') ? 'active' : '' }}">💵 التدفقات النقدية</a>@endif
+            @if(Route::has('reports.receivables-aging'))<a href="{{ route('reports.receivables-aging') }}" class="nav-link {{ request()->routeIs('reports.receivables-aging*') ? 'active' : '' }}">📊 أعمار ذمم العملاء</a>@endif
+            @if(Route::has('reports.payables-aging'))<a href="{{ route('reports.payables-aging') }}" class="nav-link {{ request()->routeIs('reports.payables-aging*') ? 'active' : '' }}">📊 أعمار ذمم الموردين</a>@endif
+            @if(Route::has('accounting.trial-balance'))<a href="{{ route('accounting.trial-balance') }}" class="nav-link">⚖️ ميزان المراجعة</a>@endif
+            @if(Route::has('accounting.profit-loss'))<a href="{{ route('accounting.profit-loss') }}" class="nav-link">📈 قائمة الدخل</a>@endif
+            @if(Route::has('accounting.balance-sheet'))<a href="{{ route('accounting.balance-sheet') }}" class="nav-link">🏦 الميزانية العمومية</a>@endif
+            @endif
             @if($me?->hasPermission('inventory.view'))
             <div class="nav-group">المخزون</div>
             @if(Route::has('inventory.products'))<a href="{{ route('inventory.products') }}" class="nav-link {{ request()->routeIs('inventory.*') ? 'active' : '' }}">📦 المنتجات</a>@endif

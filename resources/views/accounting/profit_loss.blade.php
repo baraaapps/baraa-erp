@@ -7,6 +7,10 @@
     <div class="card-head">
         <h2>قائمة الدخل — سنة {{ $year }}</h2>
     </div>
+    <div class="report-actions no-print">
+        <button type="button" class="btn btn-navy" onclick="window.print()">🖨️ طباعة التقرير</button>
+        <a href="{{ route('reports.profit-loss.csv') }}" class="btn btn-outline">⬇️ تنزيل CSV (Excel)</a>
+    </div>
 
     <h3>الإيرادات</h3>
     <div class="table-wrap">
