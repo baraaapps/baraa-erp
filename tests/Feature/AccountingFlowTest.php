@@ -16,8 +16,9 @@ class AccountingFlowTest extends TestCase
     {
         $this->seed(AccountingSeeder::class);
 
-        // دليل الحسابات: 17 حسابًا أصليًا + 5 حسابات أصول ثابتة/إهلاك (v1.4).
-        $this->assertSame(22, Account::count());
+        // دليل الحسابات: 17 حسابًا أصليًا + 5 حسابات أصول ثابتة/إهلاك (v1.4)
+        // + 3 حسابات سلف ونهاية خدمة (v1.8: 1070، 2040، 5060).
+        $this->assertSame(25, Account::count());
 
         $response = $this->get(route('accounting.index'));
 

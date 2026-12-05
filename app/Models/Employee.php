@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Employee extends Model
 {
@@ -47,6 +48,28 @@ class Employee extends Model
     public function payrolls(): HasMany
     {
         return $this->hasMany(Payroll::class);
+    }
+
+    public function advances(): HasMany
+    {
+        return $this->hasMany(SalaryAdvance::class);
+    }
+
+    public function deductions(): HasMany
+    {
+        return $this->hasMany(Deduction::class);
+    }
+
+    public function eosbSettlement(): HasOne
+    {
+        return $this->hasOne(EndOfServiceSettlement::class);
+    }
+
+    /** مجموع أرصدة السلف النشطة المستحقة على الموظف. */
+    public function outstandingAdvanceBalance(): float
+    {
+        return round($this->advances()->where('status', 'active')->get()
+            ->sum(fn (SalaryAdvance $a) => $a->outstandingBalance()), 2);
     }
 
     public function grossSalary(): float

@@ -34,6 +34,33 @@
 </div>
 
 <div class="card">
+    <div class="card-head">
+        <div>
+            <h2>السلف والخصومات ونهاية الخدمة</h2>
+            <p class="sub">رصيد السلف المستحق — الخصومات النشطة — مكافأة نهاية الخدمة المستحقة حتى اليوم</p>
+        </div>
+        <a href="{{ route('hr.eosb.show', $employee) }}" class="btn btn-primary">نهاية الخدمة</a>
+    </div>
+    <div class="grid-kpi">
+        <div class="kpi turq">
+            <div class="kpi-label">رصيد السلف المستحق</div>
+            <div class="kpi-value num">{{ number_format($employee->outstandingAdvanceBalance(), 2) }} <small>ر.س</small></div>
+            <div class="kpi-note"><a href="{{ route('hr.advances') }}">عرض السلف</a></div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-label">خصومات نشطة</div>
+            <div class="kpi-value num">{{ $employee->deductions->where('status', 'active')->count() }}</div>
+            <div class="kpi-note"><a href="{{ route('hr.deductions') }}">عرض الخصومات</a></div>
+        </div>
+        <div class="kpi green">
+            <div class="kpi-label">مكافأة نهاية الخدمة (تقديرية)</div>
+            <div class="kpi-value num">{{ $employee->eosbSettlement ? number_format($employee->eosbSettlement->amount, 2) : ($eosbPreview ? number_format($eosbPreview['amount'], 2) : '—') }} <small>ر.س</small></div>
+            <div class="kpi-note">{{ $employee->eosbSettlement ? 'تمت التسوية بتاريخ ' . $employee->eosbSettlement->settlement_date->format('Y-m-d') : ($eosbPreview ? number_format($eosbPreview['service_years'], 2) . ' سنة خدمة' : 'تاريخ التعيين غير مسجل') }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
     <h2>ملخص الحضور</h2>
     <p class="sub">حاضر {{ $attendanceSummary['present'] }} — متأخر {{ $attendanceSummary['late'] }} — غائب {{ $attendanceSummary['absent'] }} — إجازة {{ $attendanceSummary['leave'] }}</p>
 </div>

@@ -58,7 +58,7 @@ class HrController extends Controller
 
     public function showEmployee(Employee $employee): View
     {
-        $employee->load(['department', 'attendances', 'leaves', 'payrolls']);
+        $employee->load(['department', 'attendances', 'leaves', 'payrolls', 'advances', 'deductions', 'eosbSettlement']);
 
         $attendanceSummary = [
             'present' => $employee->attendances->where('status', 'present')->count(),
@@ -67,7 +67,16 @@ class HrController extends Controller
             'leave' => $employee->attendances->where('status', 'leave')->count(),
         ];
 
-        return view('hr.employee_show', compact('employee', 'attendanceSummary'));
+        $eosbPreview = null;
+        if (! $employee->eosbSettlement) {
+            try {
+                $eosbPreview = app(\App\Services\HrFinanceService::class)->calculateEosb($employee, Carbon::today());
+            } catch (\InvalidArgumentException) {
+                $eosbPreview = null;
+            }
+        }
+
+        return view('hr.employee_show', compact('employee', 'attendanceSummary', 'eosbPreview'));
     }
 
     // ---------- Attendance ----------
@@ -179,6 +188,9 @@ class HrController extends Controller
             'gross' => round($payrolls->sum('gross'), 2),
             'gosi_employee' => round($payrolls->sum('gosi_employee'), 2),
             'gosi_employer' => round($payrolls->sum('gosi_employer'), 2),
+            'advance_repayment' => round($payrolls->sum('advance_repayment'), 2),
+            'deductions_total' => round($payrolls->sum('deductions_total'), 2),
+            'eosb_amount' => round($payrolls->sum('eosb_amount'), 2),
             'net' => round($payrolls->sum('net'), 2),
         ];
 
@@ -203,7 +215,7 @@ class HrController extends Controller
 
     public function showPayroll(Payroll $payroll): View
     {
-        $payroll->load('employee.department');
+        $payroll->load(['employee.department', 'advanceRepayments.advance', 'deductionItems.deduction', 'eosbSettlement']);
 
         return view('hr.payroll_show', compact('payroll'));
     }

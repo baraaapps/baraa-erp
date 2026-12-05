@@ -68,6 +68,8 @@
             @if(Route::has('hr.attendance'))<a href="{{ route('hr.attendance') }}" class="nav-link">🕐 الحضور</a>@endif
             @if(Route::has('hr.leaves'))<a href="{{ route('hr.leaves') }}" class="nav-link">🌴 الإجازات</a>@endif
             @if(Route::has('hr.payrolls'))<a href="{{ route('hr.payrolls') }}" class="nav-link">💰 الرواتب</a>@endif
+            @if(Route::has('hr.advances'))<a href="{{ route('hr.advances') }}" class="nav-link">🏦 سلف الرواتب</a>@endif
+            @if(Route::has('hr.deductions'))<a href="{{ route('hr.deductions') }}" class="nav-link">✂️ الخصومات</a>@endif
             @endif
             @if($me?->hasPermission('zatca.view'))
             <div class="nav-group">الفوترة الإلكترونية</div>

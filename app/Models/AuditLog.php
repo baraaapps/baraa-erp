@@ -40,6 +40,9 @@ class AuditLog extends Model
         PurchaseReturn::class => 'مرتجع مشتريات (إشعار مدين)',
         FixedAsset::class => 'أصل ثابت',
         InstallmentPlan::class => 'خطة تقسيط',
+        SalaryAdvance::class => 'سلفة راتب',
+        Deduction::class => 'خصم من راتب',
+        EndOfServiceSettlement::class => 'تسوية نهاية خدمة',
     ];
 
     public function user(): BelongsTo

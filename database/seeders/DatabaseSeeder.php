@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             PurchasesSeeder::class,
             ReturnsSeeder::class,
             HrSeeder::class,
+            HrFinanceSeeder::class,
             AssetsSeeder::class,
             InstallmentsSeeder::class,
             PricingSeeder::class,

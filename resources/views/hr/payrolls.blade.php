@@ -61,6 +61,9 @@
                     <th>الإجمالي</th>
                     <th>حصة الموظف</th>
                     <th>حصة صاحب العمل</th>
+                    <th>سلف</th>
+                    <th>خصومات</th>
+                    <th>نهاية خدمة</th>
                     <th>الصافي</th>
                     <th>الحالة</th>
                     <th></th>
@@ -76,6 +79,9 @@
                     <td class="num">{{ number_format($payroll->gross, 2) }}</td>
                     <td class="num">{{ number_format($payroll->gosi_employee, 2) }}</td>
                     <td class="num">{{ number_format($payroll->gosi_employer, 2) }}</td>
+                    <td class="num">{{ $payroll->advance_repayment > 0 ? '− ' . number_format($payroll->advance_repayment, 2) : '—' }}</td>
+                    <td class="num">{{ $payroll->deductions_total > 0 ? '− ' . number_format($payroll->deductions_total, 2) : '—' }}</td>
+                    <td class="num">{{ $payroll->eosb_amount > 0 ? '+ ' . number_format($payroll->eosb_amount, 2) : '—' }}</td>
                     <td class="num strong">{{ number_format($payroll->net, 2) }}</td>
                     <td>
                         @if($payroll->status === 'paid')<span class="badge badge-green">مدفوع</span>
@@ -91,6 +97,9 @@
                     <td class="num">{{ number_format($totals['gross'], 2) }}</td>
                     <td class="num">{{ number_format($totals['gosi_employee'], 2) }}</td>
                     <td class="num">{{ number_format($totals['gosi_employer'], 2) }}</td>
+                    <td class="num">{{ number_format($totals['advance_repayment'], 2) }}</td>
+                    <td class="num">{{ number_format($totals['deductions_total'], 2) }}</td>
+                    <td class="num">{{ number_format($totals['eosb_amount'], 2) }}</td>
                     <td class="num">{{ number_format($totals['net'], 2) }}</td>
                     <td colspan="2"></td>
                 </tr>
