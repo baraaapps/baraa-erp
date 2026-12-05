@@ -8,13 +8,14 @@ class DatabaseSeeder extends Seeder
 {
     /**
      * Seed the application's database.
-     * Order matters: Accounting first (chart of accounts), then Inventory
-     * (products + stock), then Sales / Purchases (they post journals and
-     * move stock), then HR.
+     * Order matters: Roles & users first (v1.1), then Accounting (chart of
+     * accounts), then Inventory (products + stock), then Sales / Purchases
+     * (they post journals and move stock), then HR.
      */
     public function run(): void
     {
         foreach ([
+            RolesPermissionsSeeder::class,
             AccountingSeeder::class,
             InventorySeeder::class,
             SalesSeeder::class,

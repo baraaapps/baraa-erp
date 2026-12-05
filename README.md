@@ -18,8 +18,27 @@
 | 🛒 **المشتريات** | موردون، أوامر شراء، فواتير موردين، مدفوعات — استلام الفاتورة يضيف المخزون ويرحّل القيود |
 | 🧑‍💼 **الموارد البشرية** | موظفون وأقسام وحضور وإجازات ورواتب — حساب التأمينات الاجتماعية (GOSI) سعودي 10% / 12% وغير سعودي 0% / 2% |
 | 🔳 **الفوترة الإلكترونية ZATCA** | توليد بيانات TLV (Base64) ورمز QR (SVG) للفاتورة المبسطة وفق متطلبات هيئة الزكاة والضريبة والجمارك |
+| 👤 **المستخدمون والصلاحيات** | أدوار وصلاحيات في قاعدة البيانات (مدير/محاسب/أمين مستودع/مندوب مبيعات)، حماية كل مسارات الوحدات، وصفحة 403 عربية |
+| 🕵️ **سجل التدقيق** | تدوين تلقائي لكل إنشاء/تعديل/حذف على الفواتير والقيود والمنتجات والموظفين والرواتب، مع صفحة قابلة للتصفية |
 
 **القواعد المحاسبية المطبقة:** ضريبة القيمة المضافة 15% على كل الفواتير، العملة ريال سعودي، كل المبالغ `decimal(15,2)`، وكل قيد محاسبي متوازن (مجموع المدين = مجموع الدائن) — النظام يرفض القيد غير المتوازن.
+
+## 🆕 ما الجديد في v1.1 — المستخدمون والأدوار وسجل التدقيق
+
+- **تسجيل دخول/خروج** بجلسات Laravel المدمجة (بدون أي حزمة خارجية)؛ كل المسارات محمية، والضيف يُحوَّل لصفحة الدخول.
+- **4 أدوار و12 صلاحية** مخزنة في قاعدة البيانات (`roles`، `permissions`، وجدولا الربط)؛ كل وحدة لها صلاحية عرض وصلاحية إدارة، والمستخدم غير المصرّح يرى صفحة 403 عربية.
+- **سجل تدقيق** (`audit_logs`) يُكتب تلقائيًا عند إنشاء/تعديل/حذف الفواتير والقيود اليومية والمنتجات والموظفين والرواتب — مع المستخدم والقيم القديمة/الجديدة وعنوان IP — وصفحة `/audit-logs` قابلة للتصفية (المستخدم، الإجراء، النموذج، التاريخ).
+
+### 🔑 الحسابات التجريبية
+
+| الدور | البريد الإلكتروني | كلمة المرور |
+|---|---|---|
+| مدير النظام (كل الصلاحيات) | admin@baraaapps.com | admin123 |
+| محاسب | accountant@baraaapps.com | accountant123 |
+| أمين مستودع | warehouse@baraaapps.com | warehouse123 |
+| مندوب مبيعات | sales@baraaapps.com | sales123 |
+
+> ⚠️ كلمات مرور تجريبية — **غيّرها قبل الاستخدام في الإنتاج** (وأضف مستخدمين حقيقيين واحذف الحسابات التجريبية).
 
 ## 🖥️ لوحة التحكم
 
@@ -45,7 +64,7 @@ php artisan migrate:fresh --seed
 php artisan serve
 ```
 
-ثم افتح http://localhost:8000 — ستجد بيانات تجريبية لشركة «شركة براعة للتجارة» (الرياض): 17 حسابًا، 8 منتجات، 5 عملاء، 3 موردين، 6 موظفين، فواتير وعروض ورواتب جاهزة للاستكشاف.
+ثم افتح http://localhost:8000 — ستُحوَّل لصفحة الدخول؛ سجّل بأحد الحسابات التجريبية (مثلًا `admin@baraaapps.com` / `admin123`). ستجد بيانات تجريبية لشركة «شركة براعة للتجارة» (الرياض): 17 حسابًا، 8 منتجات، 5 عملاء، 3 موردين، 6 موظفين، فواتير وعروض ورواتب جاهزة للاستكشاف.
 
 ### الإنتاج (MySQL)
 
@@ -68,29 +87,32 @@ DB_PASSWORD=...
 php vendor/bin/phpunit
 ```
 
-67 اختبارًا (284 تأكيدًا) — تشمل: توازن القيود اليومية، حسابات الضريبة والتقريب، رياضيات المخزون (ومنع السحب تحت الصفر)، إجماليات الفواتير، دورة المبيعات الكاملة (إصدار → قيد → خصم مخزون → QR)، دورة المشتريات، حسابات الرواتب والتأمينات، وتشفير TLV وفكّه.
+95 اختبارًا (400 تأكيدًا) — تشمل: توازن القيود اليومية، حسابات الضريبة والتقريب، رياضيات المخزون (ومنع السحب تحت الصفر)، إجماليات الفواتير، دورة المبيعات الكاملة (إصدار → قيد → خصم مخزون → QR)، دورة المشتريات، حسابات الرواتب والتأمينات، وتشفير TLV وفكّه، **ومصفوفة صلاحيات الأدوار (كل دور يصل لمساراته فقط)، وكتابة سجل التدقيق عند الإنشاء/التعديل/الحذف، وتسجيل الدخول بالحسابات التجريبية**.
 
 ## 📁 بنية المشروع
 
 ```
 app/
-  Http/Controllers/   # Dashboard, Accounting, Inventory, Sales, Purchases, HR, Zatca
+  Http/Controllers/   # Dashboard, Accounting, Inventory, Sales, Purchases, HR, Zatca, Auth, Audit
+  Http/Middleware/    # EnsurePermission (صلاحية `permission:<name>` على المسارات)
   Models/             # Account, JournalEntry, Product, StockMovement, Customer,
                       #   Quotation, Invoice, Supplier, PurchaseOrder, SupplierBill,
-                      #   Department, Employee, Attendance, Leave, Payroll
+                      #   Department, Employee, Attendance, Leave, Payroll,
+                      #   User, Role, Permission, AuditLog (+ Trait ‏Auditable)
   Services/           # JournalService, VatService, StockService, InvoiceService,
                       #   PurchaseService, PayrollService, ZatcaService
 database/
-  migrations/         # بادئات زمنية لكل وحدة (1000 محاسبة … 1500 فوترة)
-  seeders/            # بيانات تجريبية سعودية واقعية لكل وحدة
-resources/views/      # واجهات Blade عربية RTL (تصميم مخصص، بدون CDN)
-routes/               # ملف مستقل لكل وحدة (accounting, inventory, sales, purchases, hr, zatca)
+  migrations/         # بادئات زمنية لكل وحدة (1000 محاسبة … 1500 فوترة، 1600 أدوار وتدقيق)
+  seeders/            # بيانات تجريبية سعودية واقعية لكل وحدة (+ RolesPermissionsSeeder)
+resources/views/      # واجهات Blade عربية RTL (تصميم مخصص، بدون CDN) (+ auth/login, audit/index, errors/403)
+routes/               # ملف مستقل لكل وحدة (accounting, inventory, sales, purchases, hr, zatca, auth, audit)
 config/erp.php        # بيانات الشركة التجريبية ونسبة الضريبة والعملة
 ```
 
 ## 🔧 ملاحظات تقنية
 
 - **صرف الرواتب:** قيد الصرف هو مدين 5020 (الإجمالي + حصة صاحب العمل من التأمينات) / دائن 1010 (الصافي) / دائن 2030 (حصتا الموظف وصاحب العمل) — لأن حصة صاحب العمل مصروف إضافي، والقيد بدونها لا يتوازن.
+- **الأدوار والصلاحيات:** لا حزم خارجية — جداول `roles` و`permissions` و`permission_role` و`role_user`، و`User::hasPermission()` (المدير يملك كل شيء). مصفوفة الأدوار: مدير (الكل)؛ محاسب (عرض المحاسبة/المبيعات/المشتريات/الموارد البشرية/ZATCA + سجل التدقيق)؛ أمين مستودع (عرض وإدارة المخزون فقط)؛ مندوب مبيعات (عرض وإدارة المبيعات + عرض المخزون وZATCA). مسارات الإضافة/التعديل محمية بصلاحيات `*.manage` المنفصلة عن صلاحيات العرض `*.view`.
 - **رمز QR:** يُولَّد بصيغة SVG عبر `simplesoftwareio/simple-qrcode`؛ إن لم تتوفر إضافة `libxml`/`dom` في PHP يعرض النظام نص TLV (Base64) بدلًا منه.
 - **بدون أي API خارجي:** كل شيء يعمل بكود النظام وقاعدة بياناته فقط.
 
@@ -110,6 +132,7 @@ MIT — استخدمه وعدّله وشاركه بحرية، مع الإبقا�
 - **Purchases:** suppliers, purchase orders, supplier bills, payments — receiving a bill adds stock and posts journals.
 - **HR:** employees, departments, attendance, leaves, payroll with GOSI (Saudi 10% employee / 12% employer; non-Saudi 0% / 2%).
 - **ZATCA e-invoicing:** TLV (Base64) + QR (SVG) generation for simplified invoices, per ZATCA rules.
+- **Users, roles & audit (v1.1):** session login, 4 roles / 12 DB permissions guarding every module route (Arabic 403 page), automatic audit log for invoices, journal entries, products, employees and payrolls, with a filterable `/audit-logs` page.
 - **Rules:** 15% VAT, SAR currency, every journal balanced (debit = credit) or rejected, zero external APIs.
 
 ### Quick start
@@ -124,12 +147,12 @@ php artisan migrate:fresh --seed
 php artisan serve
 ```
 
-Open http://localhost:8000 — seeded with demo data for «Baraa Trading Co.» (Riyadh).
+Open http://localhost:8000 — you'll be redirected to the login page; sign in with a demo account (e.g. `admin@baraaapps.com` / `admin123`). Seeded with demo data for «Baraa Trading Co.» (Riyadh).
 
 ### Tests
 
 ```bash
-php vendor/bin/phpunit   # 67 tests, 284 assertions
+php vendor/bin/phpunit   # 95 tests, 400 assertions
 ```
 
 ### License

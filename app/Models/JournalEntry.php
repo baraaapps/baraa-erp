@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JournalEntry extends Model
 {
+    use Auditable;
     protected $fillable = ['number', 'date', 'description', 'reference_type', 'reference_id'];
 
     protected $casts = [

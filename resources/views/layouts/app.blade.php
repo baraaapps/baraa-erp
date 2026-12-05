@@ -17,32 +17,49 @@
             </span>
         </a>
         <nav class="nav">
+            @php $me = auth()->user(); @endphp
             <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">🏠 لوحة التحكم</a>
+            @if($me?->hasPermission('accounting.view'))
             <div class="nav-group">المحاسبة</div>
             @if(Route::has('accounting.index'))<a href="{{ route('accounting.index') }}" class="nav-link {{ request()->routeIs('accounting.*') ? 'active' : '' }}">📒 دليل الحسابات</a>@endif
             @if(Route::has('accounting.journals'))<a href="{{ route('accounting.journals') }}" class="nav-link">📑 القيود اليومية</a>@endif
             @if(Route::has('accounting.trial-balance'))<a href="{{ route('accounting.trial-balance') }}" class="nav-link">⚖️ ميزان المراجعة</a>@endif
             @if(Route::has('accounting.profit-loss'))<a href="{{ route('accounting.profit-loss') }}" class="nav-link">📈 قائمة الدخل</a>@endif
             @if(Route::has('accounting.balance-sheet'))<a href="{{ route('accounting.balance-sheet') }}" class="nav-link">🏦 الميزانية العمومية</a>@endif
+            @endif
+            @if($me?->hasPermission('inventory.view'))
             <div class="nav-group">المخزون</div>
             @if(Route::has('inventory.products'))<a href="{{ route('inventory.products') }}" class="nav-link {{ request()->routeIs('inventory.*') ? 'active' : '' }}">📦 المنتجات</a>@endif
             @if(Route::has('inventory.warehouses'))<a href="{{ route('inventory.warehouses') }}" class="nav-link">🏬 المستودعات</a>@endif
             @if(Route::has('inventory.movements'))<a href="{{ route('inventory.movements') }}" class="nav-link">🔄 حركات المخزون</a>@endif
+            @endif
+            @if($me?->hasPermission('sales.view'))
             <div class="nav-group">المبيعات</div>
             @if(Route::has('sales.customers'))<a href="{{ route('sales.customers') }}" class="nav-link {{ request()->routeIs('sales.*') ? 'active' : '' }}">👥 العملاء</a>@endif
             @if(Route::has('sales.quotations'))<a href="{{ route('sales.quotations') }}" class="nav-link">📝 عروض الأسعار</a>@endif
             @if(Route::has('sales.invoices'))<a href="{{ route('sales.invoices') }}" class="nav-link">🧾 الفواتير</a>@endif
+            @endif
+            @if($me?->hasPermission('purchases.view'))
             <div class="nav-group">المشتريات</div>
             @if(Route::has('purchases.suppliers'))<a href="{{ route('purchases.suppliers') }}" class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">🏭 الموردون</a>@endif
             @if(Route::has('purchases.orders'))<a href="{{ route('purchases.orders') }}" class="nav-link">🛒 أوامر الشراء</a>@endif
             @if(Route::has('purchases.bills'))<a href="{{ route('purchases.bills') }}" class="nav-link">🧾 فواتير الموردين</a>@endif
+            @endif
+            @if($me?->hasPermission('hr.view'))
             <div class="nav-group">الموارد البشرية</div>
             @if(Route::has('hr.employees'))<a href="{{ route('hr.employees') }}" class="nav-link {{ request()->routeIs('hr.*') ? 'active' : '' }}">🧑‍💼 الموظفون</a>@endif
             @if(Route::has('hr.attendance'))<a href="{{ route('hr.attendance') }}" class="nav-link">🕐 الحضور</a>@endif
             @if(Route::has('hr.leaves'))<a href="{{ route('hr.leaves') }}" class="nav-link">🌴 الإجازات</a>@endif
             @if(Route::has('hr.payrolls'))<a href="{{ route('hr.payrolls') }}" class="nav-link">💰 الرواتب</a>@endif
+            @endif
+            @if($me?->hasPermission('zatca.view'))
             <div class="nav-group">الفوترة الإلكترونية</div>
             @if(Route::has('zatca.example'))<a href="{{ route('zatca.example') }}" class="nav-link">🔳 مثال فاتورة ZATCA</a>@endif
+            @endif
+            @if($me?->hasPermission('audit.view'))
+            <div class="nav-group">الإدارة</div>
+            @if(Route::has('audit.index'))<a href="{{ route('audit.index') }}" class="nav-link {{ request()->routeIs('audit.*') ? 'active' : '' }}">🕵️ سجل التدقيق</a>@endif
+            @endif
         </nav>
         <div class="sidebar-foot">
             <span>{{ config('erp.company.name') }}</span>
@@ -52,7 +69,16 @@
     <main class="main">
         <header class="topbar">
             <h1>@yield('title', 'لوحة التحكم')</h1>
-            <span class="topbar-date">{{ now()->format('Y-m-d') }}</span>
+            <div class="topbar-side">
+                <span class="topbar-date">{{ now()->format('Y-m-d') }}</span>
+                @auth
+                    <span class="user-chip">{{ auth()->user()->name }} <small>{{ auth()->user()->rolesLabel() }}</small></span>
+                    <form method="POST" action="{{ route('logout') }}" style="display:inline">
+                        @csrf
+                        <button type="submit" class="btn btn-sm logout-btn">تسجيل الخروج</button>
+                    </form>
+                @endauth
+            </div>
         </header>
         @if(session('success'))
             <div class="alert alert-success">{{ session('success') }}</div>
