@@ -31,6 +31,7 @@ class RolesPermissionsSeeder extends Seeder
             'zatca.view' => ['عرض الفوترة الإلكترونية', 'zatca'],
             'audit.view' => ['عرض سجل التدقيق', 'audit'],
             'users.manage' => ['إدارة المستخدمين والأدوار', 'users'],
+            'backups.manage' => ['إدارة النسخ الاحتياطي والاستعادة', 'admin'],
         ];
 
         foreach ($permissions as $name => [$label, $module]) {

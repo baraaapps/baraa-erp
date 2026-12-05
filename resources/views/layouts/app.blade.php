@@ -78,6 +78,7 @@
             @if($me?->hasPermission('audit.view'))
             <div class="nav-group">الإدارة</div>
             @if(Route::has('audit.index'))<a href="{{ route('audit.index') }}" class="nav-link {{ request()->routeIs('audit.*') ? 'active' : '' }}">🕵️ سجل التدقيق</a>@endif
+            @if($me?->hasPermission('backups.manage') && Route::has('backups.index'))<a href="{{ route('backups.index') }}" class="nav-link {{ request()->routeIs('backups.*') ? 'active' : '' }}">💾 النسخ الاحتياطي والاستعادة</a>@endif
             @endif
             <div class="nav-group">واجهة برمجة التطبيقات</div>
             @if(Route::has('api.tokens'))<a href="{{ route('api.tokens') }}" class="nav-link {{ request()->routeIs('api.tokens*') ? 'active' : '' }}">🔑 رموز API</a>@endif

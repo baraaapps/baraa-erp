@@ -246,3 +246,7 @@ select.form-control{appearance:auto}
   .topbar h1{font-size:20px}
   .card-head{flex-wrap:wrap}
 }
+
+/* النسخ الاحتياطي والاستعادة (v1.11) */
+.danger-box{border:2px solid var(--red); background:#FFF7F7}
+.danger-box code{word-break:break-all}
