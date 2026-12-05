@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         foreach ([
             RolesPermissionsSeeder::class,
+            ApiTokenSeeder::class,
             AccountingSeeder::class,
             InventorySeeder::class,
             SalesSeeder::class,

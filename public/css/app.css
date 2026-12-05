@@ -222,3 +222,7 @@ select.form-control{appearance:auto}
 .price-list-assign .form-control{padding:6px 8px; font-size:13px}
 @media (max-width:900px){ .price-list-assign{min-width:120px} }
 @media (max-width:640px){ .hide-sm{display:none} }
+
+/* v1.9 — رموز API وتوثيقها */
+.api-code{direction:ltr; text-align:left; background:var(--surface-muted, #f1f5f9); border:1px solid var(--border); border-radius:8px; padding:12px 14px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; font-size:13px; line-height:1.6; margin:10px 0}
+.api-token-once{display:block; direction:ltr; text-align:left; font-size:15px; font-weight:700; word-break:break-all; background:#fff; border:1px dashed var(--turq); border-radius:8px; padding:10px 12px; margin-top:8px}

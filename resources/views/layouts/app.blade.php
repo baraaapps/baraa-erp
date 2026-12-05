@@ -79,6 +79,9 @@
             <div class="nav-group">الإدارة</div>
             @if(Route::has('audit.index'))<a href="{{ route('audit.index') }}" class="nav-link {{ request()->routeIs('audit.*') ? 'active' : '' }}">🕵️ سجل التدقيق</a>@endif
             @endif
+            <div class="nav-group">واجهة برمجة التطبيقات</div>
+            @if(Route::has('api.tokens'))<a href="{{ route('api.tokens') }}" class="nav-link {{ request()->routeIs('api.tokens*') ? 'active' : '' }}">🔑 رموز API</a>@endif
+            @if(Route::has('api.docs'))<a href="{{ route('api.docs') }}" class="nav-link {{ request()->routeIs('api.docs') ? 'active' : '' }}">📖 توثيق API</a>@endif
         </nav>
         <div class="sidebar-foot">
             <span>{{ config('erp.company.name') }}</span>

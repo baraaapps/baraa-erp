@@ -27,6 +27,7 @@
 | 📅 **التقسيط (v1.6)** | خطط تقسيط شهرية متساوية للفواتير المصدرة (2–24 قسطًا + دفعة أولى اختيارية)، تحصيل كل قسط عبر دفعة الفاتورة نفسها (قيد + رصيد عميل + حالة فاتورة)، تأخر الأقساط محسوب عند القراءة بلا cron، وودجت لوحة تحكم للمتأخرة والمستحقة خلال 7 أيام |
 | 💰 **قوائم الأسعار والخصومات (v1.7)** | قوائم أسعار مسماة تُسنَد للعملاء (سعر المنتج من قائمته وإلا السعر القياسي)، وقواعد خصم تلقائية (نسبة لعميل/لقائمة، وشريحة كمية) وعروض ترويجية مؤقتة — خصم واحد فقط لكل سطر: الأعلى نسبةً بلا تجميع — والضريبة تُحسب على الصافي بعد الخصم، والمرتجع يردّ السعر المخصوم، ونقاط البيع تستخدم نفس التسعير |
 | 🏦 **سلف وخصومات ونهاية خدمة (v1.8)** | سلف رواتب بقيد صرف (مدين 1070 / دائن 1010 أو 1020) تُسترد بأقساط شهرية من المسيرات تلقائياً، وخصومات لمرة واحدة أو متكررة تُخصم من الصافي (دائن 4020 عند الصرف)، ومكافأة نهاية خدمة وفق المادة 84 من نظام العمل السعودي (نصف شهر عن كل سنة من أول 5 سنوات + شهر كامل عن كل سنة بعدها) تُسوَّى بقيد (مدين 5060 / دائن 2040) وتُضمّ لمسيرة شهر التسوية |
+| 🔌 **واجهة برمجة التطبيقات REST (v1.9)** | رموز API شخصية (هاش sha256 فقط، تُعرض مرة واحدة) تُدار من `/api-tokens`، وواجهة JSON مُصدَّرة `/api/v1` للعملاء والمنتجات والمخزون والفواتير (إنشاء + إصدار + دفعات) والموظفين، بنفس صلاحيات الويب ونفس طبقة الخدمات، وحد 60 طلبًا/دقيقة لكل رمز، وتوثيق كامل في `/api-docs` و`docs/api.md` |
 
 **القواعد المحاسبية المطبقة:** ضريبة القيمة المضافة 15% على كل الفواتير، العملة ريال سعودي، كل المبالغ `decimal(15,2)`، وكل قيد محاسبي متوازن (مجموع المدين = مجموع الدائن) — النظام يرفض القيد غير المتوازن.
 
@@ -75,6 +76,38 @@
 - **نقاط البيع بنفس التسعير**: بيع الكاشير لعميل مسمّى يستخدم قائمة أسعاره وخصوماته (الخادم هو المرجع)، والواجهة تعكس أسعار العميل وخصوماته حيةً في السلة، والإيصال يظهر سطور الخصم.
 - **لا صلاحية جديدة**: القراءة تحت `sales.view` والكتابة تحت `sales.manage` (مندوب المبيعات والمدير).
 - **تصحيح (v1.7)**: `InvoiceService::issue()` كان يرحّل دائن الإيرادات 4010 بقيمة `subtotal`؛ مع الخصم أصبح يرحّل الصافي بعد الخصم (`subtotal − discount_amount`) حتى لا تُضخَّم الإيرادات — للفواتير بلا خصم القيمة مطابقة للسابق. و`ReturnService` كان يستخدم `subtotal` (قبل الخصم) في القيد العكسي للإيرادات؛ أصبح يستخدم الصافي بعد الخصم حتى يبقى القيد متوازنًا.
+
+## 🆕 ما الجديد في v1.9 — واجهة برمجة التطبيقات REST الكاملة
+
+- **رموز API شخصية** (`api_tokens`): رمز عشوائي من 40 حرفًا، يُخزَّن هاش sha256 فقط، ويُمرَّر في الترويسة `Authorization: Bearer <token>` — بلا حزمة Sanctum (غير موجودة في المشروع)، النظام مبني بكود التطبيق نفسه. إدارة الرموز من الويب (`/api-tokens`): إنشاء (النص الكامل يظهر مرة واحدة فقط) وإلغاء وتاريخ آخر استخدام وانتهاء اختياري. رمز تجريبي موثَّق لحساب المدير: `baraa-demo-token-20261205-00000000000001` — ألغه قبل أي استخدام حقيقي.
+- **واجهة JSON مُصدَّرة `/api/v1`** (17 مسارًا): عملاء (قائمة/عرض/إنشاء/تعديل)، منتجات (قائمة/عرض مع مستويات المخزون)، فواتير (قائمة/عرض/إنشاء بأسطر + إصدار + تسجيل دفعة)، مخزون (مستويات حالية منتج × مستودع + حركات)، موظفون (قائمة/عرض). غلاف موحد `{success, data, meta?}` أو `{success:false, error:{code, message, message_en, errors?, errors_en?}}`، وترقيم صفحات (`per_page` حتى 100) ورموز HTTP الصحيحة (200/201/400/401/403/404/422/429).
+- **الصلاحيات نفسها على الويب والـ API**: كل مسار محمي بوسيط `permission:...` الموجود (v1.1) — أمين المستودع يرى المخزون فقط ولا يستطيع إنشاء فاتورة عبر الـ API (403 بلا أي كتابة)، ومندوب المبيعات لا يرى الموظفين. الرمز يرث صلاحيات صاحبه.
+- **نفس طبقة الخدمات — بلا منطق مكرر**: إنشاء الفاتورة عبر الـ API يمرّ بنفس خط أنابيب الويب حرفيًا (`PricingService::resolveLines()` ثم `InvoiceService::totals()`)، والإصدار عبر `InvoiceService::issue()` (قيود + مخزون + ZATCA QR)، والدفعة عبر `InvoiceService::recordPayment()` — فلا يمكن أن يفترق سلوك الويب والـ API. مثال حي موثَّق: فاتورة INV-2026-0006 لشركة النور (ماوس ×2 بسعر الجملة 65 + عرض ديسمبر 10%: 130 / خصم 13 / ضريبة 17.55 / إجمالي 134.55) أُنشئت وأُصدرت ودُفعت عبر الـ API، وظهرت مدفوعة في واجهة الويب مع قيديها المتوازنين والمخزون 35 ← 33.
+- **حد الطلبات**: 60 طلبًا في الدقيقة لكل رمز (يُفرض في وسيط المصادقة نفسه)؛ عند التجاوز `429` مع `Retry-After` وترويستي `X-RateLimit-Limit/Remaining`.
+- **أخطاء تحقق ثنائية اللغة**: 422 مع `errors` بالعربية و`errors_en` بالإنجليزية لكل حقل (لا يوجد ملف `lang/ar/validation.php` في المشروع، فالرسائل مكتوبة صراحةً في طلبات الـ API).
+- **التوثيق**: صفحة `/api-docs` داخل التطبيق بأمثلة حقيقية من البيانات المزروعة، وملف `docs/api.md` الكامل.
+- **لا صلاحية جديدة**: القراءة/الكتابة تحت صلاحيات `sales.view/manage` و`inventory.view` و`hr.view` الموجودة.
+
+### 🔌 بداية سريعة مع الـ API
+
+```bash
+# قائمة العملاء بالرمز التجريبي
+curl http://localhost:8000/api/v1/customers \
+  -H "Authorization: Bearer baraa-demo-token-20261205-00000000000001"
+
+# إنشاء فاتورة (سعر الوحدة فارغ = سعر قائمة العميل أو سعر البيع)
+curl -X POST http://localhost:8000/api/v1/invoices \
+  -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
+  -d '{"customer_id": 1, "date": "2026-12-05",
+       "lines": [{"product_id": 7, "description": "ماوس لاسلكي", "quantity": 2}]}'
+
+# إصدار الفاتورة ثم تسجيل دفعة
+curl -X POST http://localhost:8000/api/v1/invoices/6/issue \
+  -H "Authorization: Bearer TOKEN"
+curl -X POST http://localhost:8000/api/v1/invoices/6/payments \
+  -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
+  -d '{"amount": 134.55, "method": "cash"}'
+```
 
 ## 🆕 ما الجديد في v1.8 — سلف وخصومات ومكافأة نهاية الخدمة
 
@@ -220,6 +253,7 @@ MIT — استخدمه وعدّله وشاركه بحرية، مع الإبقا�
 - **Deeper reports (v1.2):** cash flow statement (operating/investing/financing) derived from journal entries on cash/bank accounts and reconciled to their balances, AR & AP aging (current, 1–30, 31–60, 61–90, 90+ days), and CSV export (UTF-8 BOM for Excel Arabic) + print view for all five main reports.
 - **Fixed assets & depreciation (v1.4):** asset register with automatic purchase journals, straight-line monthly depreciation (idempotent per month), disposal with gain/loss journals, and net fixed assets on the balance sheet.
 - **Point of sale (v1.5):** fast cashier screen (`/pos`) — search by name/SKU/barcode, click-to-add cart with live 15% VAT totals, cash (tendered + change) or card (mada) payment, paid invoice created through the existing invoice pipeline (journals + stock + ZATCA QR), printable simplified-invoice receipt, end-of-day cash/card summary, and a `source` flag so the invoices list can filter POS sales. Correction: mada payments now post to bank 1020 (was cash 1010).
+- **Full REST API (v1.9):** personal API tokens (SHA-256 hash only, shown once at creation, managed at `/api-tokens`, demo token documented in the README) and a versioned JSON API at `/api/v1` — customers, products (with stock levels), stock levels & movements, invoices (create with lines + VAT + discount resolution, issue, record payment), employees — under the same role/permission model as the web UI, calling the same service layer (`InvoiceService`, `PricingService`, `StockService`) so web and API can never diverge, with a 60-requests-per-minute per-token rate limit (429) and full docs at `/api-docs` and `docs/api.md`.
 - **Rules:** 15% VAT, SAR currency, every journal balanced (debit = credit) or rejected, zero external APIs.
 
 ### Quick start
@@ -239,7 +273,7 @@ Open http://localhost:8000 — you'll be redirected to the login page; sign in w
 ### Tests
 
 ```bash
-php vendor/bin/phpunit   # 137 tests, 623 assertions
+php vendor/bin/phpunit   # 270 tests, 1262 assertions
 ```
 
 ### License
