@@ -82,7 +82,7 @@ ul{list-style-position:inside}
 select.form-control{appearance:auto}
 
 /* ===== شارات وتنبيهات ===== */
-.badge{display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700}
+.badge{display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap} /* v1.6: منع التفاف الشارة في رؤوس البطاقات والجداول */
 .badge-green{background:var(--green-soft); color:var(--green)}
 .badge-amber{background:var(--amber-soft); color:var(--amber)}
 .badge-red{background:var(--red-soft); color:var(--red)}
@@ -209,3 +209,8 @@ select.form-control{appearance:auto}
   .pos-main{padding:0; max-width:none}
   .receipt{box-shadow:none; border:none; max-width:100%; padding:0}
 }
+
+/* v1.6 — التقسيط */
+.row-overdue{background:var(--red-soft)}
+.kpi-sub{font-size:.82rem; color:var(--muted); margin-top:4px}
+.kpi-sub a{color:inherit; text-decoration:underline}

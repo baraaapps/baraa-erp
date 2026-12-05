@@ -62,6 +62,12 @@ class Invoice extends Model
         return $this->hasMany(SalesReturn::class);
     }
 
+    /** خطة التقسيط النشطة (أو الأحدث) لهذه الفاتورة — v1.6. */
+    public function installmentPlan()
+    {
+        return $this->hasOne(InstallmentPlan::class)->latestOfMany();
+    }
+
     /**
      * المتبقي على الفاتورة = الإجمالي − المدفوع − المرتجع.
      * (v1.3: المرتجعات تُخفّض المتبقي ورصيد العميل وأعمار الذمم.)

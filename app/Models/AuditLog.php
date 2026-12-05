@@ -39,6 +39,7 @@ class AuditLog extends Model
         SalesReturn::class => 'مرتجع مبيعات (إشعار دائن)',
         PurchaseReturn::class => 'مرتجع مشتريات (إشعار مدين)',
         FixedAsset::class => 'أصل ثابت',
+        InstallmentPlan::class => 'خطة تقسيط',
     ];
 
     public function user(): BelongsTo

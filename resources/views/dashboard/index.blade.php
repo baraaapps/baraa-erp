@@ -15,6 +15,10 @@
     <div class="kpi amber"><div class="kpi-label">مستحقات العملاء</div><div class="kpi-value num">{{ number_format($kpis['receivables'] ?? 0, 2) }} <small>ر.س</small></div></div>
     <div class="kpi"><div class="kpi-label">مستحقات الموردين</div><div class="kpi-value num">{{ number_format($kpis['payables'] ?? 0, 2) }} <small>ر.س</small></div></div>
     <div class="kpi"><div class="kpi-label">منتجات منخفضة المخزون</div><div class="kpi-value num">{{ $kpis['lowStock'] ?? 0 }}</div></div>
+    @if(auth()->user()?->hasPermission('sales.view') && Route::has('installments.index'))
+        <div class="kpi red"><div class="kpi-label">أقساط متأخرة</div><div class="kpi-value num">{{ $kpis['installments']['overdue_count'] ?? 0 }} <small>قسط</small></div><div class="kpi-sub num">{{ number_format($kpis['installments']['overdue_amount'] ?? 0, 2) }} ر.س — <a href="{{ route('installments.index', ['status' => 'overdue']) }}">عرضها</a></div></div>
+        <div class="kpi amber"><div class="kpi-label">أقساط مستحقة خلال 7 أيام</div><div class="kpi-value num">{{ $kpis['installments']['due_soon_count'] ?? 0 }} <small>قسط</small></div><div class="kpi-sub num">{{ number_format($kpis['installments']['due_soon_amount'] ?? 0, 2) }} ر.س — <a href="{{ route('installments.index') }}">كل الخطط</a></div></div>
+    @endif
 </div>
 
 <div class="grid-2">

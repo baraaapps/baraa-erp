@@ -209,7 +209,7 @@ class SalesController extends Controller
 
     public function invoicesShow(Invoice $invoice)
     {
-        $invoice->load(['customer', 'quotation', 'lines.product', 'payments', 'returns.lines']);
+        $invoice->load(['customer', 'quotation', 'lines.product', 'payments', 'returns.lines', 'installmentPlan.installments.payment']);
 
         // رمز QR من ZATCA إن وُجدت الخدمة والفاتورة مصدرة
         $qrSvg = '';
@@ -245,6 +245,12 @@ class SalesController extends Controller
             'method' => 'required|in:cash,bank,transfer,mada',
             'reference' => 'nullable|string|max:255',
         ]);
+
+        // v1.6: الفاتورة ذات الخطة النشطة تُحصَّل عبر أقساط الخطة فقط حتى
+        // لا يختلّ جدول الأقساط؛ الدفعة اليدوية ستُرفض هنا.
+        if ($invoice->installmentPlan && $invoice->installmentPlan->status === 'active') {
+            return back()->withInput()->withErrors('هذه الفاتورة لها خطة تقسيط نشطة ('.$invoice->installmentPlan->number.') — التحصيل يكون عبر أقساط الخطة فقط.');
+        }
 
         try {
             $service->recordPayment($invoice, (float) $data['amount'], $data['method'], $data['reference'] ?? null);

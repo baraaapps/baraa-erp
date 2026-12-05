@@ -72,8 +72,11 @@
                 <button type="submit" class="btn btn-primary">إصدار الفاتورة</button>
             </form>
         @endif
-        @if(in_array($invoice->status, ['issued', 'partially_paid'], true) && $invoice->remaining() > 0)
+        @if(in_array($invoice->status, ['issued', 'partially_paid'], true) && $invoice->remaining() > 0 && !($invoice->installmentPlan && $invoice->installmentPlan->status === 'active'))
             <a href="{{ route('sales.invoices.payments.create', $invoice) }}" class="btn btn-navy">تسجيل دفعة</a>
+        @endif
+        @if(in_array($invoice->status, ['issued', 'partially_paid', 'overdue'], true) && $invoice->remaining() > 0 && !($invoice->installmentPlan && $invoice->installmentPlan->status === 'active') && auth()->user()?->hasPermission('sales.manage'))
+            <a href="{{ route('installments.create', ['invoice_id' => $invoice->id]) }}" class="btn">📅 إنشاء خطة تقسيط</a>
         @endif
         @if(in_array($invoice->status, ['issued', 'partially_paid', 'paid', 'overdue'], true) && auth()->user()?->hasPermission('sales.manage'))
             <a href="{{ route('sales.returns.create', ['invoice_id' => $invoice->id]) }}" class="btn">↩️ إنشاء مرتجع</a>
@@ -81,6 +84,44 @@
         <a href="{{ route('sales.invoices') }}" class="btn">عودة للفواتير</a>
     </div>
 </div>
+
+@if($invoice->installmentPlan)
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>خطة التقسيط {{ $invoice->installmentPlan->number }}</h2>
+            <p class="sub">
+                {{ $invoice->installmentPlan->installments_count }} أقساط شهرية —
+                المُحصَّل {{ number_format($invoice->installmentPlan->collectedAmount(), 2) }} ر.س من
+                {{ number_format($invoice->installmentPlan->total_amount, 2) }} ر.س —
+                المتبقي {{ number_format($invoice->installmentPlan->remainingAmount(), 2) }} ر.س
+            </p>
+        </div>
+        <span class="badge {{ $invoice->installmentPlan->displayStatus() === 'completed' ? 'badge-green' : ($invoice->installmentPlan->displayStatus() === 'overdue' ? 'badge-red' : 'badge-amber') }}">{{ $invoice->installmentPlan->displayStatusLabel() }}</span>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th>القسط</th><th>تاريخ الاستحقاق</th><th>المبلغ</th><th>الحالة</th><th>تاريخ التحصيل</th></tr>
+            </thead>
+            <tbody>
+                @foreach($invoice->installmentPlan->installments as $inst)
+                    <tr class="{{ $inst->isOverdue() ? 'row-overdue' : '' }}">
+                        <td class="num">{{ $inst->sequence }} / {{ $invoice->installmentPlan->installments_count }}</td>
+                        <td class="num">{{ $inst->due_date->format('Y-m-d') }}</td>
+                        <td class="num">{{ number_format($inst->amount, 2) }} ر.س</td>
+                        <td><span class="badge {{ $inst->statusBadge() }}">{{ $inst->statusLabel() }}</span></td>
+                        <td class="num">{{ $inst->paid_date?->format('Y-m-d') ?? '—' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    <div class="mt">
+        <a href="{{ route('installments.show', $invoice->installmentPlan) }}" class="btn btn-primary">عرض الخطة وتحصيل الأقساط</a>
+    </div>
+</div>
+@endif
 
 @if($invoice->returns->isNotEmpty())
 <div class="card">

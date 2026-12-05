@@ -50,6 +50,7 @@
             @if(Route::has('sales.invoices'))<a href="{{ route('sales.invoices') }}" class="nav-link">🧾 الفواتير</a>@endif
             @if(Route::has('pos.index'))<a href="{{ route('pos.index') }}" class="nav-link {{ request()->routeIs('pos.*') ? 'active' : '' }}">🛒 نقاط البيع</a>@endif
             @if(Route::has('sales.returns'))<a href="{{ route('sales.returns') }}" class="nav-link {{ request()->routeIs('sales.returns*') ? 'active' : '' }}">↩️ المرتجعات والإشعارات الدائنة</a>@endif
+            @if(Route::has('installments.index'))<a href="{{ route('installments.index') }}" class="nav-link {{ request()->routeIs('installments.*') ? 'active' : '' }}">📅 خطط التقسيط</a>@endif
             @endif
             @if($me?->hasPermission('purchases.view'))
             <div class="nav-group">المشتريات</div>

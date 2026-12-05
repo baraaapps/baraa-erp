@@ -31,6 +31,7 @@ class DashboardController extends Controller
             'receivables' => $this->outstandingReceivables(),
             'payables' => $this->outstandingPayables(),
             'lowStock' => $this->lowStockCount(),
+            'installments' => $this->installmentsSummary(),
         ];
 
         return view('dashboard.index', [
@@ -38,6 +39,17 @@ class DashboardController extends Controller
             'recentInvoices' => $this->recentInvoices(),
             'monthlyRevenue' => $this->monthlyRevenue(),
         ]);
+    }
+
+    /** ملخص الأقساط (v1.6): متأخرة + مستحقة خلال 7 أيام؛ صفر إن لم توجد الجداول بعد. */
+    protected function installmentsSummary(): array
+    {
+        if (! Schema::hasTable('installment_plans') || ! Schema::hasTable('installments')
+            || ! class_exists(\App\Services\InstallmentService::class)) {
+            return ['overdue_count' => 0, 'overdue_amount' => 0.0, 'due_soon_count' => 0, 'due_soon_amount' => 0.0];
+        }
+
+        return app(\App\Services\InstallmentService::class)->summary();
     }
 
     /** Revenue this month = sum of issued invoices' totals (issued / partially paid / paid). */
